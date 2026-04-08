@@ -1,4 +1,12 @@
-export type GameState = 'MENU' | 'OPTIONS' | 'PLAYING' | 'GAMEOVER' | 'VICTORY';
+export type GameState = 'MENU' | 'OPTIONS' | 'PLAYING' | 'GAMEOVER' | 'VICTORY' | 'LEVEL_SELECT' | 'UPGRADES';
+
+export interface PlayerUpgrades {
+  damage: number;
+  speed: number;
+  cooldown: number;
+  armor: number;
+  credits: number;
+}
 
 export interface GameSettings {
   volume: number;

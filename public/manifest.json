@@ -1,0 +1,22 @@
+{
+  "name": "War Tank: Factory Siege",
+  "short_name": "War Tank",
+  "description": "Tactical tank combat and factory infiltration game.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0a0a0a",
+  "theme_color": "#f97316",
+  "icons": [
+    {
+      "src": "https://images.unsplash.com/photo-1599423300746-b62533397364?auto=format&fit=crop&q=80&w=192",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1599423300746-b62533397364?auto=format&fit=crop&q=80&w=512",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

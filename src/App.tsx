@@ -16,9 +16,20 @@ import {
   Zap,
   ArrowRight,
   RotateCw,
-  Heart
+  Heart,
+  Pause,
+  PlayCircle,
+  Coins,
+  Sword,
+  ShieldCheck,
+  Zap as ZapIcon,
+  Lock,
+  RotateCcw,
+  Home,
+  Map as MapIcon,
+  X
 } from 'lucide-react';
-import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity } from './types';
+import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades } from './types';
 import { soundManager } from './services/soundService';
 
 // --- Constants ---
@@ -32,6 +43,8 @@ const BASE_ENEMY_PRODUCTION_INTERVAL = 10000; // 10s
 const FACTORY_HEALTH = 500;
 const TANK_HEALTH = 100;
 const BULLET_DAMAGE = 20;
+const ENEMY_SIZE = 20;
+const PLAYER_SIZE = 25;
 
 // --- Components ---
 
@@ -126,9 +139,9 @@ const Joystick = ({
   );
 };
 
-const MainMenu = ({ onStart, onOptions, onExit }: { onStart: () => void; onOptions: () => void; onExit: () => void }) => (
-  <div className="relative w-full h-screen bg-neutral-900 flex flex-col items-center justify-center overflow-hidden">
-    {/* Background Tank Image (Placeholder with styling) */}
+const MainMenu = ({ onStart, onUpgrades, onOptions, onExit }: { onStart: () => void; onUpgrades: () => void; onOptions: () => void; onExit: () => void }) => (
+  <div className="relative w-full h-screen bg-neutral-900 flex flex-col items-center justify-center overflow-hidden p-4">
+    {/* Background Tank Image */}
     <div className="absolute inset-0 opacity-40">
       <img 
         src="https://images.unsplash.com/photo-1599423300746-b62533397364?auto=format&fit=crop&q=80&w=1920" 
@@ -140,33 +153,34 @@ const MainMenu = ({ onStart, onOptions, onExit }: { onStart: () => void; onOptio
     </div>
 
     <motion.div 
-      initial={{ y: -50, opacity: 0 }}
+      initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="relative z-10 text-center mb-12"
+      className="relative z-10 text-center mb-6"
     >
-      <h1 className="text-8xl font-black text-white tracking-tighter italic uppercase drop-shadow-2xl">
+      <h1 className="text-6xl font-black text-white tracking-tighter italic uppercase drop-shadow-2xl">
         War <span className="text-orange-500">Tank</span>
       </h1>
-      <p className="text-orange-200/60 font-mono tracking-widest uppercase mt-2">Factory Siege Protocol</p>
+      <p className="text-orange-200/60 font-mono text-[10px] tracking-widest uppercase mt-1">Factory Siege Protocol</p>
     </motion.div>
 
-    <div className="relative z-10 flex flex-col gap-4 w-64">
-      <MenuButton icon={<Play size={20} />} label="Start Mission" onClick={onStart} primary />
-      <MenuButton icon={<Settings size={20} />} label="Options" onClick={onOptions} />
-      <MenuButton icon={<LogOut size={20} />} label="Exit Game" onClick={onExit} />
+    <div className="relative z-10 grid grid-cols-2 gap-3 w-full max-w-md">
+      <MenuButton icon={<Play size={18} />} label="Start" onClick={onStart} primary />
+      <MenuButton icon={<ZapIcon size={18} />} label="Upgrades" onClick={onUpgrades} />
+      <MenuButton icon={<Settings size={18} />} label="Options" onClick={onOptions} />
+      <MenuButton icon={<LogOut size={18} />} label="Exit" onClick={onExit} />
     </div>
   </div>
 );
 
 const MenuButton = ({ icon, label, onClick, primary = false }: { icon: any; label: string; onClick: () => void; primary?: boolean }) => (
   <motion.button
-    whileHover={{ scale: 1.05, x: 10 }}
-    whileTap={{ scale: 0.95 }}
+    whileHover={{ scale: 1.02 }}
+    whileTap={{ scale: 0.98 }}
     onClick={onClick}
-    className={`flex items-center gap-3 px-6 py-4 rounded-lg font-bold uppercase tracking-wider transition-colors ${
+    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-black uppercase tracking-widest text-xs transition-all ${
       primary 
-        ? 'bg-orange-500 text-white shadow-[0_0_20px_rgba(249,115,22,0.4)] hover:bg-orange-400' 
-        : 'bg-white/10 text-white/80 hover:bg-white/20 border border-white/10'
+        ? 'bg-orange-500 text-white shadow-[0_0_20px_rgba(249,115,22,0.3)] hover:bg-orange-400' 
+        : 'bg-white/5 text-white/80 hover:bg-white/10 border border-white/10 backdrop-blur-sm'
     }`}
   >
     {icon}
@@ -175,46 +189,49 @@ const MenuButton = ({ icon, label, onClick, primary = false }: { icon: any; labe
 );
 
 const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings; setSettings: (s: GameSettings) => void; onBack: () => void }) => (
-  <div className="w-full h-screen bg-neutral-950 flex items-center justify-center p-8">
-    <motion.div 
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="w-full max-w-2xl bg-neutral-900 border border-white/10 rounded-2xl p-8 shadow-2xl"
+  <div className="w-full h-screen bg-neutral-950 flex items-center justify-center p-4 relative overflow-hidden">
+    <button 
+      onClick={onBack} 
+      className="absolute top-4 left-4 flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 z-50"
     >
-      <div className="flex items-center gap-4 mb-8">
-        <button onClick={onBack} className="p-2 hover:bg-white/10 rounded-full text-white/60 transition-colors">
-          <ChevronLeft size={24} />
-        </button>
-        <h2 className="text-3xl font-bold text-white uppercase tracking-tight">Tactical Settings</h2>
-      </div>
+      <ChevronLeft size={16} />
+      <span className="font-black uppercase tracking-widest text-[10px]">Back</span>
+    </button>
 
-      <div className="space-y-8">
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="w-full max-w-3xl bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl grid grid-cols-2 gap-8"
+    >
+      <div className="space-y-6">
+        <h2 className="text-2xl font-black text-white uppercase tracking-tight italic">Tactical <span className="text-orange-500">Settings</span></h2>
+        
         {/* Volume */}
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex items-center gap-2 text-orange-500">
-            <Volume2 size={18} />
-            <span className="text-xs font-bold uppercase tracking-widest">Audio Volume</span>
+            <Volume2 size={16} />
+            <span className="text-[10px] font-black uppercase tracking-widest">Audio Volume</span>
           </div>
           <input 
             type="range" min="0" max="1" step="0.1" 
             value={settings.volume} 
             onChange={(e) => setSettings({ ...settings, volume: parseFloat(e.target.value) })}
-            className="w-full h-2 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+            className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
           />
         </div>
 
         {/* Quality */}
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex items-center gap-2 text-orange-500">
-            <Monitor size={18} />
-            <span className="text-xs font-bold uppercase tracking-widest">Visual Quality</span>
+            <Monitor size={16} />
+            <span className="text-[10px] font-black uppercase tracking-widest">Visual Quality</span>
           </div>
           <div className="flex gap-2">
             {(['low', 'medium', 'high'] as const).map((q) => (
               <button
                 key={q}
                 onClick={() => setSettings({ ...settings, quality: q })}
-                className={`flex-1 py-2 rounded-md font-bold uppercase text-xs tracking-tighter transition-all ${
+                className={`flex-1 py-1.5 rounded-md font-black uppercase text-[10px] tracking-widest transition-all ${
                   settings.quality === q ? 'bg-orange-500 text-white' : 'bg-neutral-800 text-white/40 hover:bg-neutral-700'
                 }`}
               >
@@ -223,60 +240,58 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
             ))}
           </div>
         </div>
-
-        {/* Joystick Customization */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 text-orange-500">
-            <Gamepad2 size={18} />
-            <span className="text-xs font-bold uppercase tracking-widest">Joystick Calibration</span>
-          </div>
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[10px] text-white/40 uppercase font-bold">Size</label>
-              <input 
-                type="range" min="80" max="200" 
-                value={settings.joystickSize} 
-                onChange={(e) => setSettings({ ...settings, joystickSize: parseInt(e.target.value) })}
-                className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] text-white/40 uppercase font-bold">Opacity</label>
-              <input 
-                type="range" min="0.1" max="1" step="0.1" 
-                value={settings.joystickOpacity} 
-                onChange={(e) => setSettings({ ...settings, joystickOpacity: parseFloat(e.target.value) })}
-                className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] text-white/40 uppercase font-bold">Horizontal Pos</label>
-              <input 
-                type="range" min="20" max="400" 
-                value={settings.joystickPosition.x} 
-                onChange={(e) => setSettings({ ...settings, joystickPosition: { ...settings.joystickPosition, x: parseInt(e.target.value) } })}
-                className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] text-white/40 uppercase font-bold">Vertical Pos</label>
-              <input 
-                type="range" min="20" max="400" 
-                value={settings.joystickPosition.y} 
-                onChange={(e) => setSettings({ ...settings, joystickPosition: { ...settings.joystickPosition, y: parseInt(e.target.value) } })}
-                className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
-              />
-            </div>
-          </div>
-        </div>
       </div>
 
-      <button 
-        onClick={onBack}
-        className="w-full mt-12 py-4 bg-white text-black font-black uppercase tracking-widest rounded-xl hover:bg-neutral-200 transition-colors"
-      >
-        Save & Return
-      </button>
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-orange-500">
+          <Gamepad2 size={16} />
+          <span className="text-[10px] font-black uppercase tracking-widest">Joystick Calibration</span>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <label className="text-[9px] text-white/40 uppercase font-black tracking-widest">Size</label>
+            <input 
+              type="range" min="80" max="200" 
+              value={settings.joystickSize} 
+              onChange={(e) => setSettings({ ...settings, joystickSize: parseInt(e.target.value) })}
+              className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[9px] text-white/40 uppercase font-black tracking-widest">Opacity</label>
+            <input 
+              type="range" min="0.1" max="1" step="0.1" 
+              value={settings.joystickOpacity} 
+              onChange={(e) => setSettings({ ...settings, joystickOpacity: parseFloat(e.target.value) })}
+              className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[9px] text-white/40 uppercase font-black tracking-widest">X Pos</label>
+            <input 
+              type="range" min="20" max="400" 
+              value={settings.joystickPosition.x} 
+              onChange={(e) => setSettings({ ...settings, joystickPosition: { ...settings.joystickPosition, x: parseInt(e.target.value) } })}
+              className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[9px] text-white/40 uppercase font-black tracking-widest">Y Pos</label>
+            <input 
+              type="range" min="20" max="400" 
+              value={settings.joystickPosition.y} 
+              onChange={(e) => setSettings({ ...settings, joystickPosition: { ...settings.joystickPosition, y: parseInt(e.target.value) } })}
+              className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+            />
+          </div>
+        </div>
+        <button 
+          onClick={onBack}
+          className="w-full mt-4 py-3 bg-white text-black font-black uppercase tracking-widest text-xs rounded-xl hover:bg-neutral-200 transition-colors"
+        >
+          Save & Return
+        </button>
+      </div>
     </motion.div>
   </div>
 );
@@ -298,13 +313,128 @@ interface Obstacle {
   h: number;
 }
 
-const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettings; stage: number; onGameOver: () => void; onVictory: () => void }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+const LevelSelect = ({ currentStage, onSelect, onBack }: { currentStage: number; onSelect: (level: number) => void; onBack: () => void }) => {
+  const levels = Array.from({ length: 12 }, (_, i) => i + 1);
   
-  // Map size increases with stage
-  const CANVAS_WIDTH = BASE_CANVAS_WIDTH + (stage - 1) * 400;
-  const CANVAS_HEIGHT = BASE_CANVAS_HEIGHT + (stage - 1) * 300;
+  return (
+    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+      <button 
+        onClick={onBack} 
+        className="absolute top-4 left-4 flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 z-50"
+      >
+        <ChevronLeft size={16} />
+        <span className="font-black uppercase tracking-widest text-[10px]">Back</span>
+      </button>
+
+      <h2 className="text-3xl font-black text-white uppercase tracking-tighter mb-6 italic">Select <span className="text-orange-500">Mission</span></h2>
+
+      <div className="grid grid-cols-6 gap-3 max-w-2xl w-full">
+        {levels.map((level) => {
+          const isLocked = level > currentStage;
+          return (
+            <motion.button
+              key={level}
+              whileHover={!isLocked ? { scale: 1.05 } : {}}
+              whileTap={!isLocked ? { scale: 0.95 } : {}}
+              onClick={() => !isLocked && onSelect(level)}
+              className={`relative aspect-square rounded-xl flex flex-col items-center justify-center border-2 transition-all ${
+                isLocked 
+                  ? 'bg-neutral-900 border-neutral-800 text-neutral-700 cursor-not-allowed' 
+                  : level === currentStage 
+                    ? 'bg-orange-500 border-white text-white shadow-[0_0_20px_rgba(249,115,22,0.4)]'
+                    : 'bg-neutral-800 border-neutral-700 text-white hover:border-orange-500'
+              }`}
+            >
+              <span className="text-xl font-black">{level}</span>
+              {isLocked && <Lock size={12} className="mt-1" />}
+            </motion.button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const UpgradeMenu = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onUpgrade: (type: keyof PlayerUpgrades) => void; onBack: () => void }) => {
+  const upgradeItems = [
+    { id: 'damage', label: 'Damage', icon: <Sword size={18} />, cost: (upgrades.damage - 19) * 100, current: upgrades.damage },
+    { id: 'speed', label: 'Speed', icon: <ZapIcon size={18} />, cost: Math.round((upgrades.speed - 2.9) * 500), current: upgrades.speed.toFixed(1) },
+    { id: 'cooldown', label: 'Reload', icon: <RotateCw size={18} />, cost: Math.round((501 - upgrades.cooldown) * 2), current: (1000 / upgrades.cooldown).toFixed(1) + ' rps' },
+    { id: 'armor', label: 'Armor', icon: <ShieldCheck size={18} />, cost: (upgrades.armor - 99) * 5, current: upgrades.armor },
+  ];
+
+  return (
+    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+      <button 
+        onClick={onBack} 
+        className="absolute top-4 left-4 flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 z-50"
+      >
+        <ChevronLeft size={16} />
+        <span className="font-black uppercase tracking-widest text-[10px]">Back</span>
+      </button>
+
+      <div className="absolute top-4 right-4 flex items-center gap-2 bg-orange-500/10 px-4 py-2 rounded-full border border-orange-500/20">
+        <Coins className="text-orange-500" size={18} />
+        <span className="text-lg font-black text-white">{upgrades.credits}</span>
+      </div>
+
+      <h2 className="text-3xl font-black text-white uppercase tracking-tighter mb-6 italic">Tank <span className="text-orange-500">Upgrades</span></h2>
+
+      <div className="grid grid-cols-2 gap-4 max-w-3xl w-full">
+        {upgradeItems.map((item) => (
+          <div key={item.id} className="bg-neutral-900 border border-white/10 rounded-2xl p-4 flex items-center gap-4">
+            <div className="p-2 bg-orange-500/20 rounded-lg text-orange-500">
+              {item.icon}
+            </div>
+            <div className="flex-1">
+              <div className="flex justify-between items-center mb-1">
+                <h3 className="text-xs font-black text-white uppercase tracking-widest">{item.label}</h3>
+                <span className="text-[9px] text-white/40 font-black uppercase tracking-widest">{item.current}</span>
+              </div>
+              <button
+                disabled={upgrades.credits < item.cost}
+                onClick={() => onUpgrade(item.id as keyof PlayerUpgrades)}
+                className={`w-full py-2 rounded-lg font-black uppercase tracking-widest text-[10px] transition-all ${
+                  upgrades.credits >= item.cost 
+                    ? 'bg-orange-500 text-white hover:bg-orange-400' 
+                    : 'bg-neutral-800 text-white/20 cursor-not-allowed'
+                }`}
+              >
+                Upgrade ({item.cost})
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRestart, onBack }: { 
+  settings: GameSettings; 
+  stage: number; 
+  upgrades: PlayerUpgrades;
+  onGameOver: () => void; 
+  onVictory: () => void;
+  onReward: (amount: number) => void;
+  onRestart: () => void;
+  onBack: () => void;
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isMapOpen, setIsMapOpen] = useState(false);
+  
+  // Viewport dimensions (the visible area)
+  const VIEWPORT_WIDTH = 1200;
+  const VIEWPORT_HEIGHT = 800;
+
+  // World size increases with stage
+  const WORLD_WIDTH = BASE_CANVAS_WIDTH + (stage - 1) * 600;
+  const WORLD_HEIGHT = BASE_CANVAS_HEIGHT + (stage - 1) * 400;
   const ENEMY_PRODUCTION_INTERVAL = Math.max(3000, BASE_ENEMY_PRODUCTION_INTERVAL - (stage - 1) * 1000);
+
+  // Camera state
+  const camera = useRef({ x: 0, y: 0 });
 
   // Refs for high-performance game logic (avoids React state lag)
   const playerRef = useRef<Tank>({
@@ -312,11 +442,11 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
     x: 100,
     y: 100,
     rotation: 0,
-    health: TANK_HEALTH,
-    maxHealth: TANK_HEALTH,
+    health: upgrades.armor,
+    maxHealth: upgrades.armor,
     type: 'player',
-    speed: PLAYER_SPEED,
-    cooldown: SHOOT_COOLDOWN,
+    speed: upgrades.speed,
+    cooldown: upgrades.cooldown,
     lastShot: 0,
     lives: 3,
   });
@@ -344,8 +474,8 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
   useEffect(() => {
     const initialFactories: Factory[] = Array.from({ length: stage }).map((_, i) => ({
       id: `factory-${i}`,
-      x: CANVAS_WIDTH - 150 - (i % 2 === 0 ? 0 : 300),
-      y: 150 + (i * 200) % (CANVAS_HEIGHT - 300),
+      x: WORLD_WIDTH - 200 - (i % 2 === 0 ? 0 : 400),
+      y: 200 + (i * 300) % (WORLD_HEIGHT - 400),
       rotation: 0,
       health: FACTORY_HEALTH + (stage - 1) * 100,
       maxHealth: FACTORY_HEALTH + (stage - 1) * 100,
@@ -355,24 +485,24 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
     }));
     factoriesRef.current = initialFactories;
     setHudState(prev => ({ ...prev, factoriesCount: initialFactories.length }));
-  }, [stage, CANVAS_WIDTH, CANVAS_HEIGHT, ENEMY_PRODUCTION_INTERVAL]);
+  }, [stage, WORLD_WIDTH, WORLD_HEIGHT, ENEMY_PRODUCTION_INTERVAL]);
 
   const obstacles = useRef<Obstacle[]>([]);
   
   // Generate random obstacles based on stage
   useEffect(() => {
     const newObstacles: Obstacle[] = [];
-    const count = 5 + stage * 3;
+    const count = 10 + stage * 5;
     for (let i = 0; i < count; i++) {
       newObstacles.push({
-        x: 300 + Math.random() * (CANVAS_WIDTH - 600),
-        y: 100 + Math.random() * (CANVAS_HEIGHT - 200),
-        w: 50 + Math.random() * 100,
-        h: 50 + Math.random() * 100,
+        x: 400 + Math.random() * (WORLD_WIDTH - 800),
+        y: 200 + Math.random() * (WORLD_HEIGHT - 400),
+        w: 60 + Math.random() * 120,
+        h: 60 + Math.random() * 120,
       });
     }
     obstacles.current = newObstacles;
-  }, [stage, CANVAS_WIDTH, CANVAS_HEIGHT]);
+  }, [stage, WORLD_WIDTH, WORLD_HEIGHT]);
 
   const joystickDir = useRef<Point>({ x: 0, y: 0 });
   const lastTime = useRef<number>(0);
@@ -412,6 +542,7 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
   };
 
   const handleShoot = useCallback(() => {
+    if (isPaused) return;
     const now = Date.now();
     const p = playerRef.current;
     if (now - p.lastShot < p.cooldown) return;
@@ -431,7 +562,7 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
 
     bulletsRef.current.push(bullet);
     playerRef.current.lastShot = now;
-  }, []);
+  }, [isPaused]);
 
   // Game Loop
   useEffect(() => {
@@ -443,6 +574,12 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
     let animationFrameId: number;
 
     const update = (time: number) => {
+      if (isPaused) {
+        soundManager.stopEngine();
+        animationFrameId = requestAnimationFrame(update);
+        return;
+      }
+      
       const deltaTime = time - lastTime.current;
       lastTime.current = time;
       
@@ -484,8 +621,8 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
         velocity.current.y = 0;
       }
 
-      newX = Math.max(20, Math.min(CANVAS_WIDTH - 20, newX));
-      newY = Math.max(20, Math.min(CANVAS_HEIGHT - 20, newY));
+      newX = Math.max(20, Math.min(WORLD_WIDTH - 20, newX));
+      newY = Math.max(20, Math.min(WORLD_HEIGHT - 20, newY));
 
       // Smooth Rotation
       if (speedMag > 0.1) {
@@ -499,6 +636,14 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
       const newRotation = p.rotation + diff * 0.15 * dt;
 
       playerRef.current = { ...p, x: newX, y: newY, rotation: newRotation };
+
+      // Update Camera
+      camera.current.x = newX - VIEWPORT_WIDTH / 2;
+      camera.current.y = newY - VIEWPORT_HEIGHT / 2;
+      
+      // Clamp camera to world bounds
+      camera.current.x = Math.max(0, Math.min(WORLD_WIDTH - VIEWPORT_WIDTH, camera.current.x));
+      camera.current.y = Math.max(0, Math.min(WORLD_HEIGHT - VIEWPORT_HEIGHT, camera.current.y));
       
       // Sync HUD state periodically
       if (Math.floor(time / 100) !== Math.floor((time - deltaTime) / 100)) {
@@ -519,7 +664,7 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
         x: b.x + Math.cos(b.rotation) * b.speed * dt,
         y: b.y + Math.sin(b.rotation) * b.speed * dt,
       })).filter(b => {
-        const inBounds = b.x > 0 && b.x < CANVAS_WIDTH && b.y > 0 && b.y < CANVAS_HEIGHT;
+        const inBounds = b.x > 0 && b.x < WORLD_WIDTH && b.y > 0 && b.y < WORLD_HEIGHT;
         const hitWall = checkCollision(b.x, b.y, 5);
         if (hitWall) createExplosion(b.x, b.y, '#666', 3);
         return inBounds && !hitWall;
@@ -539,15 +684,21 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
         if (newTimer >= f.productionInterval) {
           soundManager.playProduction();
           const enemyId = `enemy-${Date.now()}-${Math.random()}`;
+          
+          // Stage 1 enemies are much weaker and slower
+          const difficultyScale = stage === 1 ? 0.5 : 1.0;
+          const enemyHealth = (TANK_HEALTH + (stage - 1) * 20) * difficultyScale;
+          const enemySpeed = (ENEMY_SPEED + (stage - 1) * 0.2) * difficultyScale;
+
           enemiesRef.current.push({
             id: enemyId,
             x: f.x,
             y: f.y,
             rotation: Math.PI,
-            health: TANK_HEALTH + (stage - 1) * 20,
-            maxHealth: TANK_HEALTH + (stage - 1) * 20,
+            health: enemyHealth,
+            maxHealth: enemyHealth,
             type: 'enemy',
-            speed: ENEMY_SPEED + (stage - 1) * 0.2,
+            speed: enemySpeed,
             cooldown: SHOOT_COOLDOWN * 2,
             lastShot: 0,
           });
@@ -605,14 +756,17 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
           if (b.ownerId === 'player') {
             const dist = Math.sqrt((b.x - e.x) ** 2 + (b.y - e.y) ** 2);
             if (dist < 25) {
-              health -= BULLET_DAMAGE;
+              health -= upgrades.damage;
               createExplosion(b.x, b.y, '#ef4444');
               return false;
             }
           }
           return true;
         });
-        if (health <= 0) createExplosion(e.x, e.y, '#ef4444', 30);
+        if (health <= 0) {
+          createExplosion(e.x, e.y, '#ef4444', 30);
+          onReward(50); // Reward for enemy kill
+        }
         return { ...e, health };
       }).filter(e => e.health > 0);
 
@@ -623,14 +777,17 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
           if (b.ownerId === 'player') {
             const dist = Math.sqrt((b.x - f.x) ** 2 + (b.y - f.y) ** 2);
             if (dist < 50) {
-              health -= BULLET_DAMAGE;
+              health -= upgrades.damage;
               createExplosion(b.x, b.y, '#f97316');
               return false;
             }
           }
           return true;
         });
-        if (health <= 0) createExplosion(f.x, f.y, '#f97316', 50);
+        if (health <= 0) {
+          createExplosion(f.x, f.y, '#f97316', 50);
+          onReward(250); // Reward for factory destruction
+        }
         return { ...f, health };
       }).filter(f => f.health > 0);
 
@@ -670,19 +827,27 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
       if (factoriesRef.current.length === 0 && enemiesRef.current.length === 0) onVictory();
 
       // Draw
-      ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      ctx.clearRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
       
+      ctx.save();
+      ctx.translate(-camera.current.x, -camera.current.y);
+
       // Draw Grid
       if (settings.quality !== 'low') {
         ctx.strokeStyle = '#222';
         ctx.lineWidth = 1;
-        for (let i = 0; i < CANVAS_WIDTH; i += 50) {
-          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, CANVAS_HEIGHT); ctx.stroke();
+        for (let i = 0; i < WORLD_WIDTH; i += 100) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, WORLD_HEIGHT); ctx.stroke();
         }
-        for (let i = 0; i < CANVAS_HEIGHT; i += 50) {
-          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(CANVAS_WIDTH, i); ctx.stroke();
+        for (let i = 0; i < WORLD_HEIGHT; i += 100) {
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(WORLD_WIDTH, i); ctx.stroke();
         }
       }
+
+      // Draw World Border
+      ctx.strokeStyle = '#444';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
       // Draw Obstacles
       ctx.fillStyle = '#333';
@@ -704,7 +869,7 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
         // Health bar
         ctx.fillStyle = '#222';
         ctx.fillRect(-40, -60, 80, 8);
-        ctx.fillStyle = '#ef4444';
+        ctx.fillStyle = '#f97316';
         ctx.fillRect(-40, -60, (f.health / f.maxHealth) * 80, 8);
         ctx.restore();
       });
@@ -715,15 +880,15 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
         ctx.translate(e.x, e.y);
         ctx.rotate(e.rotation);
         ctx.fillStyle = '#ef4444';
-        ctx.fillRect(-20, -15, 40, 30); // Body
+        ctx.fillRect(-ENEMY_SIZE/2, -ENEMY_SIZE*0.75/2, ENEMY_SIZE, ENEMY_SIZE*0.75);
         ctx.fillStyle = '#991b1b';
-        ctx.fillRect(0, -5, 30, 10); // Turret
+        ctx.fillRect(0, -ENEMY_SIZE*0.25/2, ENEMY_SIZE*0.75, ENEMY_SIZE*0.25);
         ctx.restore();
         // Health bar
         ctx.fillStyle = '#222';
-        ctx.fillRect(e.x - 20, e.y - 30, 40, 4);
+        ctx.fillRect(e.x - ENEMY_SIZE/2, e.y - ENEMY_SIZE, ENEMY_SIZE, 4);
         ctx.fillStyle = '#ef4444';
-        ctx.fillRect(e.x - 20, e.y - 30, (e.health / e.maxHealth) * 40, 4);
+        ctx.fillRect(e.x - ENEMY_SIZE/2, e.y - ENEMY_SIZE, (e.health / e.maxHealth) * ENEMY_SIZE, 4);
       });
 
       // Draw Player
@@ -735,15 +900,15 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
         ctx.translate(drawP.x, drawP.y);
         ctx.rotate(drawP.rotation);
         ctx.fillStyle = '#f97316';
-        ctx.fillRect(-20, -15, 40, 30); // Body
+        ctx.fillRect(-PLAYER_SIZE/2, -PLAYER_SIZE*0.75/2, PLAYER_SIZE, PLAYER_SIZE*0.75);
         ctx.fillStyle = '#c2410c';
-        ctx.fillRect(0, -5, 30, 10); // Turret
+        ctx.fillRect(0, -PLAYER_SIZE*0.25/2, PLAYER_SIZE*0.75, PLAYER_SIZE*0.25);
         ctx.restore();
         // Health bar
         ctx.fillStyle = '#222';
-        ctx.fillRect(drawP.x - 20, drawP.y - 30, 40, 4);
+        ctx.fillRect(drawP.x - PLAYER_SIZE/2, drawP.y - PLAYER_SIZE*1.2, PLAYER_SIZE, 4);
         ctx.fillStyle = isInvulnerable ? '#3b82f6' : '#22c55e';
-        ctx.fillRect(drawP.x - 20, drawP.y - 30, (drawP.health / drawP.maxHealth) * 40, 4);
+        ctx.fillRect(drawP.x - PLAYER_SIZE/2, drawP.y - PLAYER_SIZE*1.2, (drawP.health / drawP.maxHealth) * PLAYER_SIZE, 4);
       }
 
       // Draw Bullets
@@ -764,120 +929,218 @@ const Game = ({ settings, stage, onGameOver, onVictory }: { settings: GameSettin
         ctx.globalAlpha = 1.0;
       });
 
+      ctx.restore();
+
       animationFrameId = requestAnimationFrame(update);
     };
 
     animationFrameId = requestAnimationFrame(update);
     return () => cancelAnimationFrame(animationFrameId);
-  }, [stage, onGameOver, onVictory]);
+  }, [stage, onGameOver, onVictory, isPaused]);
 
   return (
     <div className="w-full h-screen bg-neutral-900 flex items-center justify-center overflow-hidden relative">
       <canvas 
         ref={canvasRef} 
-        width={CANVAS_WIDTH} 
-        height={CANVAS_HEIGHT} 
+        width={VIEWPORT_WIDTH} 
+        height={VIEWPORT_HEIGHT} 
         className="bg-neutral-950 shadow-2xl border border-white/5 max-w-full max-h-full object-contain"
       />
-      
-      {/* HUD */}
-      <div className="absolute top-6 left-6 right-6 flex justify-between items-start pointer-events-none">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-3 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/10">
-            <Shield className="text-green-500" size={18} />
-            <div className="w-48 h-2 bg-neutral-800 rounded-full overflow-hidden">
+
+      {/* HUD - Single Top Bar */}
+      <div className="absolute top-0 left-0 right-0 h-12 bg-black/80 backdrop-blur-md border-b border-white/10 flex items-center justify-between px-4 z-40 pointer-events-auto">
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => setIsPaused(!isPaused)}
+            className="p-2 hover:bg-white/10 rounded-lg text-white transition-colors"
+          >
+            {isPaused ? <PlayCircle size={20} /> : <Pause size={20} />}
+          </button>
+
+          <div className="h-4 w-[1px] bg-white/10" />
+
+          {/* Health */}
+          <div className="flex items-center gap-2">
+            <Shield className="text-green-500" size={14} />
+            <div className="w-24 h-1.5 bg-neutral-800 rounded-full overflow-hidden">
               <motion.div 
                 className="h-full bg-green-500"
                 animate={{ width: `${(hudState.playerHealth / hudState.playerMaxHealth) * 100}%` }}
               />
             </div>
           </div>
-          <div className="flex items-center gap-2 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/10">
-            <Heart className="text-red-500 fill-red-500" size={18} />
-            <div className="flex gap-1">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <motion.div
-                  key={i}
-                  initial={false}
-                  animate={{ 
-                    scale: i < hudState.playerLives ? 1 : 0.8,
-                    opacity: i < hudState.playerLives ? 1 : 0.2
-                  }}
-                  className="w-4 h-4"
-                >
-                  <Heart size={16} className={i < hudState.playerLives ? "text-red-500 fill-red-500" : "text-neutral-600"} />
-                </motion.div>
-              ))}
+
+          {/* Lives */}
+          <div className="flex items-center gap-1.5 ml-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <motion.div
+                key={i}
+                animate={{ 
+                  scale: i < hudState.playerLives ? 1 : 0.7,
+                  opacity: i < hudState.playerLives ? 1 : 0.2
+                }}
+              >
+                <Heart size={12} className={i < hudState.playerLives ? "text-red-500 fill-red-500" : "text-neutral-600"} />
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-6">
+          {/* Stats */}
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1.5">
+              <FactoryIcon className="text-orange-500" size={14} />
+              <span className="text-white font-bold text-[10px] uppercase tracking-widest">F: {hudState.factoriesCount}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Skull className="text-red-500" size={14} />
+              <span className="text-white font-bold text-[10px] uppercase tracking-widest">E: {hudState.enemiesCount}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Coins className="text-yellow-500" size={14} />
+              <span className="text-white font-bold text-[10px] uppercase tracking-widest">{upgrades.credits}</span>
             </div>
           </div>
-          <div className="flex items-center gap-3 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/10">
-            <FactoryIcon className="text-orange-500" size={18} />
-            <span className="text-white font-bold text-sm uppercase tracking-widest">
-              Factories: {hudState.factoriesCount}
-            </span>
-          </div>
-        </div>
 
-        <div className="bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/10 flex items-center gap-3">
-          <Skull className="text-red-500" size={18} />
-          <span className="text-white font-bold text-sm uppercase tracking-widest">
-            Enemies: {hudState.enemiesCount}
-          </span>
+          <div className="h-4 w-[1px] bg-white/10" />
+
+          {/* Map Toggle */}
+          <button 
+            onClick={() => setIsMapOpen(!isMapOpen)}
+            className={`p-2 rounded-lg transition-colors ${isMapOpen ? 'bg-orange-500 text-white' : 'text-white/60 hover:bg-white/10'}`}
+          >
+            <MapIcon size={20} />
+          </button>
         </div>
       </div>
 
-      {/* Minimap */}
-      <div className="absolute top-24 right-6 w-48 h-32 bg-black/60 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden pointer-events-none">
-        <div className="relative w-full h-full">
-          {/* Player on minimap */}
-          <div 
-            className="absolute w-2 h-2 bg-green-500 rounded-full shadow-[0_0_5px_#22c55e]"
-            style={{ 
-              left: `${(hudState.playerX / CANVAS_WIDTH) * 100}%`, 
-              top: `${(hudState.playerY / CANVAS_HEIGHT) * 100}%`,
-              transform: 'translate(-50%, -50%)'
-            }}
-          />
-          {/* Factories on minimap */}
-          {factoriesRef.current.map(f => (
-            <div 
-              key={f.id}
-              className="absolute w-3 h-3 bg-orange-500 rounded-sm"
-              style={{ 
-                left: `${(f.x / CANVAS_WIDTH) * 100}%`, 
-                top: `${(f.y / CANVAS_HEIGHT) * 100}%`,
-                transform: 'translate(-50%, -50%)'
-              }}
-            />
-          ))}
-          {/* Enemies on minimap */}
-          {enemiesRef.current.map(e => (
-            <div 
-              key={e.id}
-              className="absolute w-1.5 h-1.5 bg-red-500 rounded-full"
-              style={{ 
-                left: `${(e.x / CANVAS_WIDTH) * 100}%`, 
-                top: `${(e.y / CANVAS_HEIGHT) * 100}%`,
-                transform: 'translate(-50%, -50%)'
-              }}
-            />
-          ))}
-          {/* Obstacles on minimap */}
-          {obstacles.current.map((obs, i) => (
-            <div 
-              key={i}
-              className="absolute bg-white/10"
-              style={{ 
-                left: `${(obs.x / CANVAS_WIDTH) * 100}%`, 
-                top: `${(obs.y / CANVAS_HEIGHT) * 100}%`,
-                width: `${(obs.w / CANVAS_WIDTH) * 100}%`,
-                height: `${(obs.h / CANVAS_HEIGHT) * 100}%`,
-              }}
-            />
-          ))}
-        </div>
-        <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[8px] text-white/40 font-bold uppercase tracking-tighter">Tactical Map</div>
-      </div>
+      {/* Minimap Overlay */}
+      <AnimatePresence>
+        {isMapOpen && (
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9, x: 20, y: -20 }}
+            animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, x: 20, y: -20 }}
+            className="absolute top-14 right-4 w-64 h-48 bg-black/90 backdrop-blur-xl border border-white/20 rounded-2xl overflow-hidden z-50 shadow-2xl"
+          >
+            <div className="relative w-full h-full p-2">
+              <div className="relative w-full h-full bg-neutral-900/50 rounded-xl overflow-hidden">
+                {/* Player on minimap */}
+                <div 
+                  className="absolute w-2.5 h-2.5 bg-green-500 rounded-full shadow-[0_0_10px_#22c55e] z-10"
+                  style={{ 
+                    left: `${(hudState.playerX / WORLD_WIDTH) * 100}%`, 
+                    top: `${(hudState.playerY / WORLD_HEIGHT) * 100}%`,
+                    transform: 'translate(-50%, -50%)'
+                  }}
+                />
+                {/* Factories on minimap */}
+                {factoriesRef.current.map(f => (
+                  <div 
+                    key={f.id}
+                    className="absolute w-4 h-4 bg-orange-500 rounded-sm border border-white/20"
+                    style={{ 
+                      left: `${(f.x / WORLD_WIDTH) * 100}%`, 
+                      top: `${(f.y / WORLD_HEIGHT) * 100}%`,
+                      transform: 'translate(-50%, -50%)'
+                    }}
+                  />
+                ))}
+                {/* Enemies on minimap */}
+                {enemiesRef.current.map(e => (
+                  <div 
+                    key={e.id}
+                    className="absolute w-2 h-2 bg-red-500 rounded-full"
+                    style={{ 
+                      left: `${(e.x / WORLD_WIDTH) * 100}%`, 
+                      top: `${(e.y / WORLD_HEIGHT) * 100}%`,
+                      transform: 'translate(-50%, -50%)'
+                    }}
+                  />
+                ))}
+                {/* Obstacles on minimap */}
+                {obstacles.current.map((obs, i) => (
+                  <div 
+                    key={i}
+                    className="absolute bg-white/5"
+                    style={{ 
+                      left: `${(obs.x / WORLD_WIDTH) * 100}%`, 
+                      top: `${(obs.y / WORLD_HEIGHT) * 100}%`,
+                      width: `${(obs.w / WORLD_WIDTH) * 100}%`,
+                      height: `${(obs.h / WORLD_HEIGHT) * 100}%`,
+                    }}
+                  />
+                ))}
+              </div>
+              <button 
+                onClick={() => setIsMapOpen(false)}
+                className="absolute top-3 right-3 p-1 bg-black/40 rounded-md text-white/40 hover:text-white transition-colors"
+              >
+                <X size={14} />
+              </button>
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[10px] text-white/40 font-black uppercase tracking-widest">Tactical Map</div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Pause Menu Overlay */}
+      <AnimatePresence>
+        {isPaused && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-[100] bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              className="w-full max-w-sm bg-neutral-900 border border-white/10 rounded-3xl p-8 shadow-2xl text-center"
+            >
+              <div className="mb-8">
+                <h2 className="text-4xl font-black text-white uppercase italic tracking-tighter">Tactical <span className="text-orange-500">Pause</span></h2>
+                <p className="text-white/40 text-[10px] uppercase font-black tracking-widest mt-2">Mission Status: Suspended</p>
+              </div>
+              
+              <div className="flex flex-col gap-3">
+                <button 
+                  onClick={() => setIsPaused(false)}
+                  className="flex items-center justify-center gap-3 px-8 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-orange-400 transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)]"
+                >
+                  <PlayCircle size={20} /> Resume Mission
+                </button>
+                
+                <div className="grid grid-cols-2 gap-3">
+                  <button 
+                    onClick={() => { setIsPaused(false); onRestart(); }}
+                    className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                  >
+                    <RotateCcw size={20} className="mb-1" /> Restart
+                  </button>
+
+                  <button 
+                    onClick={onBack}
+                    className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                  >
+                    <Home size={20} className="mb-1" /> Menu
+                  </button>
+                </div>
+
+                <button 
+                  onClick={() => { if(confirm("Exit game?")) window.close(); }}
+                  className="mt-2 py-3 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[10px] transition-colors"
+                >
+                  Terminate Protocol
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Minimap - REMOVED from direct render, now in AnimatePresence above */}
 
       {/* Controls */}
       <Joystick 
@@ -938,6 +1201,49 @@ export default function App() {
     joystickOpacity: 0.7,
     joystickPosition: { x: 50, y: 50 },
   });
+
+  const [upgrades, setUpgrades] = useState<PlayerUpgrades>({
+    damage: 20,
+    speed: 3,
+    cooldown: 500,
+    armor: 100,
+    credits: 0
+  });
+
+  const handleUpgrade = (type: keyof PlayerUpgrades) => {
+    setUpgrades(prev => {
+      let cost = 0;
+      let next = { ...prev };
+      
+      if (type === 'damage') {
+        cost = (prev.damage - 19) * 100;
+        if (prev.credits >= cost) {
+          next.damage += 5;
+          next.credits -= cost;
+        }
+      } else if (type === 'speed') {
+        cost = Math.round((prev.speed - 2.9) * 500);
+        if (prev.credits >= cost) {
+          next.speed += 0.2;
+          next.credits -= cost;
+        }
+      } else if (type === 'cooldown') {
+        cost = Math.round((501 - prev.cooldown) * 2);
+        if (prev.credits >= cost && prev.cooldown > 100) {
+          next.cooldown -= 50;
+          next.credits -= cost;
+        }
+      } else if (type === 'armor') {
+        cost = (prev.armor - 99) * 5;
+        if (prev.credits >= cost) {
+          next.armor += 50;
+          next.credits -= cost;
+        }
+      }
+      
+      return next;
+    });
+  };
 
   // Orientation detection
   useEffect(() => {
@@ -1020,7 +1326,8 @@ export default function App() {
         {gameState === 'MENU' && (
           <motion.div key="menu" exit={{ opacity: 0 }}>
             <MainMenu 
-              onStart={handleStart} 
+              onStart={() => setGameState('LEVEL_SELECT')} 
+              onUpgrades={() => setGameState('UPGRADES')}
               onOptions={() => setGameState('OPTIONS')} 
               onExit={handleExit}
             />
@@ -1042,8 +1349,35 @@ export default function App() {
             <Game 
               settings={settings} 
               stage={stage}
+              upgrades={upgrades}
               onGameOver={() => setGameState('GAMEOVER')} 
               onVictory={handleVictory} 
+              onReward={(amount) => setUpgrades(prev => ({ ...prev, credits: prev.credits + amount }))}
+              onRestart={() => {
+                setGameState('MENU');
+                setTimeout(() => setGameState('PLAYING'), 50);
+              }}
+              onBack={() => setGameState('MENU')}
+            />
+          </motion.div>
+        )}
+
+        {gameState === 'LEVEL_SELECT' && (
+          <motion.div key="level-select" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <LevelSelect 
+              currentStage={stage} 
+              onSelect={(level) => { setStage(level); setGameState('PLAYING'); }} 
+              onBack={() => setGameState('MENU')} 
+            />
+          </motion.div>
+        )}
+
+        {gameState === 'UPGRADES' && (
+          <motion.div key="upgrades" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <UpgradeMenu 
+              upgrades={upgrades} 
+              onUpgrade={handleUpgrade} 
+              onBack={() => setGameState('MENU')} 
             />
           </motion.div>
         )}
