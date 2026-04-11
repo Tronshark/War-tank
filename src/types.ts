@@ -45,6 +45,19 @@ export interface Tank extends Entity {
   lives?: number;
 }
 
+export type TerrainType = 'GRASSLAND' | 'DESERT' | 'SNOW' | 'HILLS';
+
+export interface Obstacle {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  type: 'BUILDING' | 'TREE' | 'ROCK' | 'FRUIT_TREE';
+  health: number;
+  maxHealth: number;
+}
+
 export interface Factory extends Entity {
   productionTimer: number;
   productionInterval: number;

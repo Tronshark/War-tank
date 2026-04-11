@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Play, 
@@ -29,12 +29,15 @@ import {
   Map as MapIcon,
   X
 } from 'lucide-react';
-import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades } from './types';
+import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle } from './types';
 import { soundManager } from './services/soundService';
+import { StatusBar } from '@capacitor/status-bar';
+import { ScreenOrientation } from '@capacitor/screen-orientation';
+import { Capacitor } from '@capacitor/core';
 
 // --- Constants ---
-const BASE_CANVAS_WIDTH = 1200;
-const BASE_CANVAS_HEIGHT = 800;
+const BASE_WORLD_WIDTH = 2000;
+const BASE_WORLD_HEIGHT = 1500;
 const PLAYER_SPEED = 3;
 const ENEMY_SPEED = 1.5;
 const BULLET_SPEED = 7;
@@ -140,7 +143,7 @@ const Joystick = ({
   return (
     <div 
       ref={containerRef}
-      className="fixed touch-none select-none"
+      className="absolute touch-none select-none z-40"
       style={{ 
         bottom: `${settings.joystickPosition.y}px`, 
         left: `${settings.joystickPosition.x}px`,
@@ -374,13 +377,6 @@ interface Particle {
   size: number;
 }
 
-interface Obstacle {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
 const LevelSelect = ({ currentStage, onSelect, onBack }: { currentStage: number; onSelect: (level: number) => void; onBack: () => void }) => {
   const levels = Array.from({ length: 12 }, (_, i) => i + 1);
   
@@ -489,16 +485,44 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
   onBack: () => void;
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
   
   // Viewport dimensions (the visible area)
-  const VIEWPORT_WIDTH = 1200;
-  const VIEWPORT_HEIGHT = 800;
+  const [viewportSize, setViewportSize] = useState({ width: window.innerWidth, height: window.innerHeight - 60 });
+  const viewportRef = useRef(viewportSize);
+  
+  const VIEWPORT_WIDTH = viewportSize.width;
+  const VIEWPORT_HEIGHT = viewportSize.height;
+
+  // Terrain Type based on stage
+  const terrain: TerrainType = useMemo(() => {
+    const types: TerrainType[] = ['GRASSLAND', 'DESERT', 'SNOW', 'HILLS'];
+    return types[(stage - 1) % types.length];
+  }, [stage]);
+
+  useEffect(() => {
+    viewportRef.current = viewportSize;
+  }, [viewportSize]);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        if (width > 0 && height > 0) {
+          setViewportSize({ width, height });
+        }
+      }
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   // World size increases with stage
-  const WORLD_WIDTH = BASE_CANVAS_WIDTH + (stage - 1) * 600;
-  const WORLD_HEIGHT = BASE_CANVAS_HEIGHT + (stage - 1) * 400;
+  const WORLD_WIDTH = BASE_WORLD_WIDTH + (stage - 1) * 600;
+  const WORLD_HEIGHT = BASE_WORLD_HEIGHT + (stage - 1) * 400;
   const ENEMY_PRODUCTION_INTERVAL = Math.max(3000, BASE_ENEMY_PRODUCTION_INTERVAL - (stage - 1) * 1000);
 
   // Camera state
@@ -553,24 +577,52 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
     }));
     factoriesRef.current = initialFactories;
     setHudState(prev => ({ ...prev, factoriesCount: initialFactories.length }));
-  }, [stage, WORLD_WIDTH, WORLD_HEIGHT, ENEMY_PRODUCTION_INTERVAL]);
+  }, [stage]); // Only re-run when stage changes
 
   const obstacles = useRef<Obstacle[]>([]);
   
   // Generate random obstacles based on stage
   useEffect(() => {
     const newObstacles: Obstacle[] = [];
-    const count = 10 + stage * 5;
+    const count = 15 + stage * 5;
+    const types: ('BUILDING' | 'TREE' | 'ROCK' | 'FRUIT_TREE')[] = 
+      terrain === 'GRASSLAND' ? ['BUILDING', 'TREE', 'FRUIT_TREE', 'ROCK'] :
+      terrain === 'DESERT' ? ['BUILDING', 'ROCK', 'ROCK', 'ROCK'] :
+      terrain === 'SNOW' ? ['BUILDING', 'ROCK', 'TREE', 'TREE'] :
+      ['BUILDING', 'ROCK', 'TREE', 'ROCK'];
+
     for (let i = 0; i < count; i++) {
+      const type = types[Math.floor(Math.random() * types.length)];
+      const w = type === 'BUILDING' ? 80 + Math.random() * 100 : 40 + Math.random() * 40;
+      const h = type === 'BUILDING' ? 80 + Math.random() * 100 : 40 + Math.random() * 40;
+      
+      // Ensure obstacles don't spawn too close to player start or factories
+      let x, y;
+      let tooClose;
+      do {
+        tooClose = false;
+        x = 400 + Math.random() * (WORLD_WIDTH - 800);
+        y = 200 + Math.random() * (WORLD_HEIGHT - 400);
+        
+        // Check player start
+        if (Math.sqrt((x - 100)**2 + (y - 100)**2) < 200) tooClose = true;
+        
+        // Check factories
+        factoriesRef.current.forEach(f => {
+          if (Math.sqrt((x - f.x)**2 + (y - f.y)**2) < 150) tooClose = true;
+        });
+      } while (tooClose);
+
       newObstacles.push({
-        x: 400 + Math.random() * (WORLD_WIDTH - 800),
-        y: 200 + Math.random() * (WORLD_HEIGHT - 400),
-        w: 60 + Math.random() * 120,
-        h: 60 + Math.random() * 120,
+        id: `obs-${i}-${Date.now()}`,
+        x, y, w, h,
+        type,
+        health: type === 'BUILDING' ? 100 : 30,
+        maxHealth: type === 'BUILDING' ? 100 : 30,
       });
     }
     obstacles.current = newObstacles;
-  }, [stage, WORLD_WIDTH, WORLD_HEIGHT]);
+  }, [stage, terrain, WORLD_WIDTH, WORLD_HEIGHT]); // Re-run if world size or terrain changes
 
   const joystickDir = useRef<Point>({ x: 0, y: 0 });
   const lastTime = useRef<number>(0);
@@ -603,10 +655,10 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
     for (const obs of obstacles.current) {
       if (x + radius > obs.x && x - radius < obs.x + obs.w &&
           y + radius > obs.y && y - radius < obs.y + obs.h) {
-        return true;
+        return obs;
       }
     }
-    return false;
+    return null;
   };
 
   const handleShoot = useCallback(() => {
@@ -700,6 +752,9 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
     let animationFrameId: number;
 
     const update = (time: number) => {
+      const vWidth = viewportRef.current.width;
+      const vHeight = viewportRef.current.height;
+
       if (isPaused) {
         soundManager.stopEngine();
         animationFrameId = requestAnimationFrame(update);
@@ -764,12 +819,8 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
       playerRef.current = { ...p, x: newX, y: newY, rotation: newRotation };
 
       // Update Camera
-      camera.current.x = newX - VIEWPORT_WIDTH / 2;
-      camera.current.y = newY - VIEWPORT_HEIGHT / 2;
-      
-      // Clamp camera to world bounds
-      camera.current.x = Math.max(0, Math.min(WORLD_WIDTH - VIEWPORT_WIDTH, camera.current.x));
-      camera.current.y = Math.max(0, Math.min(WORLD_HEIGHT - VIEWPORT_HEIGHT, camera.current.y));
+      camera.current.x = newX - vWidth / 2;
+      camera.current.y = newY - vHeight / 2;
       
       // Sync HUD state periodically
       if (Math.floor(time / 100) !== Math.floor((time - deltaTime) / 100)) {
@@ -796,11 +847,22 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
         };
       }).filter(b => {
         const inBounds = b.x > 0 && b.x < WORLD_WIDTH && b.y > 0 && b.y < WORLD_HEIGHT;
-        const hitWall = checkCollision(b.x, b.y, 5);
+        const hitObs = checkCollision(b.x, b.y, 5);
         const withinRange = b.range ? (b.distanceTraveled || 0) < b.range : true;
-        if (hitWall) createExplosion(b.x, b.y, '#666', 3);
-        return inBounds && !hitWall && withinRange;
+        
+        if (hitObs) {
+          createExplosion(b.x, b.y, hitObs.type === 'BUILDING' ? '#888' : '#4a3', 3);
+          // Only player bullets damage obstacles
+          if (b.ownerId === 'player') {
+            hitObs.health -= upgrades.damage;
+          }
+        }
+        
+        return inBounds && !hitObs && withinRange;
       });
+
+      // Remove destroyed obstacles
+      obstacles.current = obstacles.current.filter(obs => obs.health > 0);
 
       // Update Particles
       particlesRef.current = particlesRef.current.map(p => ({
@@ -981,14 +1043,70 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
       if (factoriesRef.current.length === 0 && enemiesRef.current.length === 0) onVictory();
 
       // Draw
-      ctx.clearRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
+      ctx.clearRect(0, 0, vWidth, vHeight);
       
+      // Draw Terrain Background (Outside World)
+      const terrainColors = {
+        GRASSLAND: '#1a3a1a',
+        DESERT: '#3a2a1a',
+        SNOW: '#2a2a3a',
+        HILLS: '#2a3a2a'
+      };
+      ctx.fillStyle = terrainColors[terrain];
+      ctx.fillRect(0, 0, vWidth, vHeight);
+
       ctx.save();
       ctx.translate(-camera.current.x, -camera.current.y);
 
+      // Draw World Floor
+      const floorColors = {
+        GRASSLAND: '#2d4d2d',
+        DESERT: '#c2b280',
+        SNOW: '#e0e0f0',
+        HILLS: '#4d5d4d'
+      };
+      ctx.fillStyle = floorColors[terrain];
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+      // Draw Hill Features
+      if (terrain === 'HILLS') {
+        ctx.fillStyle = 'rgba(0,0,0,0.1)';
+        for (let i = 0; i < 10; i++) {
+          const hx = (Math.sin(i * 456.789) * 0.5 + 0.5) * WORLD_WIDTH;
+          const hy = (Math.cos(i * 123.456) * 0.5 + 0.5) * WORLD_HEIGHT;
+          ctx.beginPath();
+          ctx.ellipse(hx, hy, 200, 100, Math.PI / 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Draw Desert Dunes
+      if (terrain === 'DESERT') {
+        ctx.fillStyle = 'rgba(0,0,0,0.05)';
+        for (let i = 0; i < 15; i++) {
+          const dx = (Math.sin(i * 789.123) * 0.5 + 0.5) * WORLD_WIDTH;
+          const dy = (Math.cos(i * 321.654) * 0.5 + 0.5) * WORLD_HEIGHT;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 150, 0, Math.PI, true);
+          ctx.fill();
+        }
+      }
+
+      // Draw Snow Patches
+      if (terrain === 'SNOW') {
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        for (let i = 0; i < 20; i++) {
+          const sx = (Math.sin(i * 159.357) * 0.5 + 0.5) * WORLD_WIDTH;
+          const sy = (Math.cos(i * 753.951) * 0.5 + 0.5) * WORLD_HEIGHT;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 100 + Math.random() * 100, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       // Draw Grid
       if (settings.quality !== 'low') {
-        ctx.strokeStyle = '#222';
+        ctx.strokeStyle = terrain === 'SNOW' ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
         ctx.lineWidth = 1;
         for (let i = 0; i < WORLD_WIDTH; i += 100) {
           ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, WORLD_HEIGHT); ctx.stroke();
@@ -998,33 +1116,150 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
         }
       }
 
+      // Draw Outside Decorations (Mountains/Trees)
+      // Mountains
+      for (let i = -2000; i < WORLD_WIDTH + 2000; i += 600) {
+        const h = 300 + Math.sin(i) * 200;
+        ctx.fillStyle = terrain === 'SNOW' ? '#fff' : '#1a1a1a';
+        // Top
+        ctx.beginPath();
+        ctx.moveTo(i, -100);
+        ctx.lineTo(i + 300, -100 - h);
+        ctx.lineTo(i + 600, -100);
+        ctx.fill();
+        // Bottom
+        ctx.beginPath();
+        ctx.moveTo(i, WORLD_HEIGHT + 100);
+        ctx.lineTo(i + 300, WORLD_HEIGHT + 100 + h);
+        ctx.lineTo(i + 600, WORLD_HEIGHT + 100);
+        ctx.fill();
+      }
+
+      // Random trees outside
+      ctx.fillStyle = terrain === 'SNOW' ? '#fff' : '#1b5e20';
+      for (let i = 0; i < 50; i++) {
+        const tx = (Math.sin(i * 123.456) * 0.5 + 0.5) * (WORLD_WIDTH + 2000) - 1000;
+        const ty = i % 2 === 0 ? -200 - Math.random() * 300 : WORLD_HEIGHT + 200 + Math.random() * 300;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 20 + Math.random() * 30, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Grass tufts outside
+      if (terrain === 'GRASSLAND') {
+        ctx.fillStyle = '#2e7d32';
+        for (let i = 0; i < 100; i++) {
+          const gx = (Math.sin(i * 987.654) * 0.5 + 0.5) * (WORLD_WIDTH + 2000) - 1000;
+          const gy = i % 2 === 0 ? -100 - Math.random() * 400 : WORLD_HEIGHT + 100 + Math.random() * 400;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.lineTo(gx - 5, gy - 15);
+          ctx.lineTo(gx, gy - 5);
+          ctx.lineTo(gx + 5, gy - 15);
+          ctx.lineTo(gx, gy);
+          ctx.fill();
+        }
+      }
+
+      // Draw Snow Fall
+      if (terrain === 'SNOW') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        for (let i = 0; i < 100; i++) {
+          const sx = (Math.sin(time * 0.001 + i) * 0.5 + 0.5) * WORLD_WIDTH;
+          const sy = ((time * 0.1 + i * 100) % (WORLD_HEIGHT + 400)) - 200;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       // Draw World Border
-      ctx.strokeStyle = '#444';
+      ctx.strokeStyle = '#000';
       ctx.lineWidth = 10;
       ctx.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
       // Draw Obstacles
-      ctx.fillStyle = '#333';
-      ctx.strokeStyle = '#444';
-      ctx.lineWidth = 2;
       obstacles.current.forEach(obs => {
-        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-        ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+        if (obs.type === 'BUILDING') {
+          ctx.fillStyle = '#444';
+          ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+          ctx.strokeStyle = '#222';
+          ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+          // Windows
+          ctx.fillStyle = '#666';
+          for (let wx = 10; wx < obs.w - 10; wx += 20) {
+            for (let wy = 10; wy < obs.h - 10; wy += 20) {
+              ctx.fillRect(obs.x + wx, obs.y + wy, 10, 10);
+            }
+          }
+        } else if (obs.type === 'TREE' || obs.type === 'FRUIT_TREE') {
+          ctx.fillStyle = '#3e2723'; // Trunk
+          ctx.fillRect(obs.x + obs.w/2 - 5, obs.y + obs.h - 20, 10, 20);
+          ctx.fillStyle = terrain === 'SNOW' ? '#fff' : '#2e7d32'; // Leaves
+          ctx.beginPath();
+          ctx.arc(obs.x + obs.w/2, obs.y + obs.h/2, obs.w/2, 0, Math.PI * 2);
+          ctx.fill();
+          if (obs.type === 'FRUIT_TREE') {
+            ctx.fillStyle = '#d32f2f'; // Fruits
+            for (let f = 0; f < 5; f++) {
+              ctx.beginPath();
+              ctx.arc(obs.x + 10 + Math.random() * (obs.w - 20), obs.y + 10 + Math.random() * (obs.h - 20), 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (obs.type === 'ROCK') {
+          ctx.fillStyle = '#757575';
+          ctx.beginPath();
+          ctx.moveTo(obs.x, obs.y + obs.h);
+          ctx.lineTo(obs.x + obs.w/2, obs.y);
+          ctx.lineTo(obs.x + obs.w, obs.y + obs.h);
+          ctx.fill();
+        }
+
+        // Health bar for buildings
+        if (obs.type === 'BUILDING' && obs.health < obs.maxHealth) {
+          ctx.fillStyle = '#000';
+          ctx.fillRect(obs.x, obs.y - 10, obs.w, 4);
+          ctx.fillStyle = '#f00';
+          ctx.fillRect(obs.x, obs.y - 10, (obs.health / obs.maxHealth) * obs.w, 4);
+        }
       });
 
       // Draw Factories
       factoriesRef.current.forEach(f => {
         ctx.save();
         ctx.translate(f.x, f.y);
-        ctx.fillStyle = '#444';
-        ctx.fillRect(-40, -40, 80, 80);
-        ctx.fillStyle = '#666';
-        ctx.fillRect(-30, -30, 60, 60);
+        
+        // Base structure
+        ctx.fillStyle = '#37474f';
+        ctx.fillRect(-50, -50, 100, 100);
+        ctx.strokeStyle = '#263238';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-50, -50, 100, 100);
+
+        // Chimneys
+        ctx.fillStyle = '#455a64';
+        ctx.fillRect(-40, -70, 20, 40);
+        ctx.fillRect(20, -70, 20, 40);
+        
+        // Smoke particles (simple)
+        if (settings.quality !== 'low' && Math.random() > 0.8) {
+          createExplosion(f.x - 30 + Math.random() * 60, f.y - 70, '#999', 1);
+        }
+
+        // Warning lights
+        const pulse = (Math.sin(time * 0.005) + 1) / 2;
+        ctx.fillStyle = `rgba(255, 0, 0, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(0, -30, 5, 0, Math.PI * 2);
+        ctx.fill();
+
         // Health bar
-        ctx.fillStyle = '#222';
-        ctx.fillRect(-40, -60, 80, 8);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(-50, -90, 100, 8);
         ctx.fillStyle = '#f97316';
-        ctx.fillRect(-40, -60, (f.health / f.maxHealth) * 80, 8);
+        ctx.fillRect(-50, -90, (f.health / f.maxHealth) * 100, 8);
+        
         ctx.restore();
       });
 
@@ -1094,9 +1329,9 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
 
   return (
     <div className="w-full h-screen bg-neutral-900 flex flex-col overflow-hidden relative">
-      {/* HUD - Single Top Bar */}
-      <div className="h-12 bg-black/80 backdrop-blur-md border-b border-white/10 flex items-center justify-between px-4 z-40 shrink-0">
-        <div className="flex items-center gap-4">
+      {/* HUD - Single Top Bar (Floating) */}
+      <div className="absolute top-0 left-0 right-0 h-14 bg-black/40 backdrop-blur-md border-b border-white/5 flex items-center justify-between px-6 z-50">
+        <div className="flex items-center gap-6">
           <GameLogo size="small" />
           
           <button 
@@ -1165,12 +1400,12 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
       </div>
 
       {/* Playable Area */}
-      <div className="flex-1 relative flex items-center justify-center overflow-hidden">
+      <div ref={containerRef} className="absolute inset-0 overflow-hidden">
         <canvas 
           ref={canvasRef} 
           width={VIEWPORT_WIDTH} 
           height={VIEWPORT_HEIGHT} 
-          className="bg-neutral-950 shadow-2xl border border-white/5 max-w-full max-h-full object-contain"
+          className="bg-neutral-950 block w-full h-full"
         />
 
         {/* Minimap Overlay */}
@@ -1435,6 +1670,21 @@ export default function App() {
 
   // Orientation detection
   useEffect(() => {
+    const initMobileExperience = async () => {
+      if (Capacitor.isNativePlatform()) {
+        try {
+          // Lock to landscape
+          await ScreenOrientation.lock({ orientation: 'landscape' });
+          // Hide status bar for full screen
+          await StatusBar.hide();
+        } catch (e) {
+          console.log('Capacitor plugin error:', e);
+        }
+      }
+    };
+
+    initMobileExperience();
+
     const checkOrientation = () => {
       setIsPortrait(window.innerHeight > window.innerWidth);
     };
@@ -1446,11 +1696,16 @@ export default function App() {
 
   const requestLandscape = async () => {
     try {
-      if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      }
-      if (screen.orientation && (screen.orientation as any).lock) {
-        await (screen.orientation as any).lock('landscape');
+      if (Capacitor.isNativePlatform()) {
+        await ScreenOrientation.lock({ orientation: 'landscape' });
+        await StatusBar.hide();
+      } else {
+        if (document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+        if (screen.orientation && (screen.orientation as any).lock) {
+          await (screen.orientation as any).lock('landscape');
+        }
       }
     } catch (e) {
       console.log('Orientation lock not supported or failed:', e);
