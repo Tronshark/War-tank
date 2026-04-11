@@ -139,6 +139,58 @@ const Joystick = ({
   );
 };
 
+const GameLogo = ({ size = 'large' }: { size?: 'small' | 'large' }) => (
+  <motion.div 
+    initial={{ scale: 0.8, opacity: 0 }}
+    animate={{ scale: 1, opacity: 1 }}
+    className={`flex flex-col items-center justify-center ${size === 'large' ? 'mb-6' : 'scale-50 -mx-8'}`}
+  >
+    <div className="relative">
+      {/* Gear Background */}
+      <motion.svg 
+        viewBox="0 0 100 100" 
+        className={`${size === 'large' ? 'w-32 h-32' : 'w-16 h-16'} text-orange-500/20`}
+        animate={{ rotate: 360 }}
+        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+      >
+        <path 
+          fill="currentColor" 
+          d="M50 0l5 15h10l-5 10 5 15-15-5-10 10-10-10-15 5 5-15-5-10h10l5-15z" 
+          transform="translate(0,0)"
+        />
+      </motion.svg>
+      
+      {/* Tank Silhouette */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <svg viewBox="0 0 100 100" className={`${size === 'large' ? 'w-20 h-20' : 'w-10 h-10'} text-orange-500 drop-shadow-[0_0_15px_rgba(249,115,22,0.5)]`}>
+          {/* Tank Body */}
+          <rect x="25" y="40" width="50" height="35" rx="5" fill="currentColor" />
+          {/* Tracks */}
+          <rect x="20" y="65" width="60" height="15" rx="8" fill="#171717" />
+          <rect x="20" y="35" width="60" height="15" rx="8" fill="#171717" />
+          {/* Turret */}
+          <circle cx="50" cy="50" r="18" fill="#c2410c" />
+          {/* Barrel */}
+          <rect x="50" y="45" width="40" height="10" rx="2" fill="#c2410c" />
+        </svg>
+      </div>
+    </div>
+    
+    {size === 'large' && (
+      <div className="mt-4 text-center">
+        <h1 className="text-6xl font-black text-white tracking-tighter italic uppercase drop-shadow-2xl leading-none">
+          War <span className="text-orange-500">Tank</span>
+        </h1>
+        <div className="flex items-center justify-center gap-2 mt-1">
+          <div className="h-[1px] w-8 bg-orange-500/40" />
+          <p className="text-orange-200/60 font-mono text-[10px] tracking-[0.3em] uppercase">Factory Siege</p>
+          <div className="h-[1px] w-8 bg-orange-500/40" />
+        </div>
+      </div>
+    )}
+  </motion.div>
+);
+
 const MainMenu = ({ onStart, onUpgrades, onOptions, onExit }: { onStart: () => void; onUpgrades: () => void; onOptions: () => void; onExit: () => void }) => (
   <div className="relative w-full h-screen bg-neutral-900 flex flex-col items-center justify-center overflow-hidden p-4">
     {/* Background Tank Image */}
@@ -152,22 +204,15 @@ const MainMenu = ({ onStart, onUpgrades, onOptions, onExit }: { onStart: () => v
       <div className="absolute inset-0 bg-gradient-to-t from-neutral-900 via-transparent to-neutral-900" />
     </div>
 
-    <motion.div 
-      initial={{ y: -20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      className="relative z-10 text-center mb-6"
-    >
-      <h1 className="text-6xl font-black text-white tracking-tighter italic uppercase drop-shadow-2xl">
-        War <span className="text-orange-500">Tank</span>
-      </h1>
-      <p className="text-orange-200/60 font-mono text-[10px] tracking-widest uppercase mt-1">Factory Siege Protocol</p>
-    </motion.div>
-
-    <div className="relative z-10 grid grid-cols-2 gap-3 w-full max-w-md">
-      <MenuButton icon={<Play size={18} />} label="Start" onClick={onStart} primary />
-      <MenuButton icon={<ZapIcon size={18} />} label="Upgrades" onClick={onUpgrades} />
-      <MenuButton icon={<Settings size={18} />} label="Options" onClick={onOptions} />
-      <MenuButton icon={<LogOut size={18} />} label="Exit" onClick={onExit} />
+    <div className="relative z-10 flex flex-col items-center">
+      <GameLogo size="large" />
+      
+      <div className="grid grid-cols-2 gap-3 w-full max-w-md mt-4">
+        <MenuButton icon={<Play size={18} />} label="Start" onClick={onStart} primary />
+        <MenuButton icon={<ZapIcon size={18} />} label="Upgrades" onClick={onUpgrades} />
+        <MenuButton icon={<Settings size={18} />} label="Options" onClick={onOptions} />
+        <MenuButton icon={<LogOut size={18} />} label="Exit" onClick={onExit} />
+      </div>
     </div>
   </div>
 );
@@ -687,7 +732,7 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
           
           // Stage 1 enemies are much weaker and slower
           const difficultyScale = stage === 1 ? 0.5 : 1.0;
-          const enemyHealth = (TANK_HEALTH + (stage - 1) * 20) * difficultyScale;
+          const enemyHealth = (40 + (stage - 1) * 20) * difficultyScale;
           const enemySpeed = (ENEMY_SPEED + (stage - 1) * 0.2) * difficultyScale;
 
           enemiesRef.current.push({
@@ -727,7 +772,7 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
 
         // Shoot at player
         const now = Date.now();
-        if (now - e.lastShot > e.cooldown && dist < 400) {
+        if (now - e.lastShot > e.cooldown && dist < 200) {
           const bullet: Bullet = {
             id: `bullet-enemy-${now}-${Math.random()}`,
             x: e.x + Math.cos(rotation) * 30,
@@ -939,17 +984,12 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
   }, [stage, onGameOver, onVictory, isPaused]);
 
   return (
-    <div className="w-full h-screen bg-neutral-900 flex items-center justify-center overflow-hidden relative">
-      <canvas 
-        ref={canvasRef} 
-        width={VIEWPORT_WIDTH} 
-        height={VIEWPORT_HEIGHT} 
-        className="bg-neutral-950 shadow-2xl border border-white/5 max-w-full max-h-full object-contain"
-      />
-
+    <div className="w-full h-screen bg-neutral-900 flex flex-col overflow-hidden relative">
       {/* HUD - Single Top Bar */}
-      <div className="absolute top-0 left-0 right-0 h-12 bg-black/80 backdrop-blur-md border-b border-white/10 flex items-center justify-between px-4 z-40 pointer-events-auto">
+      <div className="h-12 bg-black/80 backdrop-blur-md border-b border-white/10 flex items-center justify-between px-4 z-40 shrink-0">
         <div className="flex items-center gap-4">
+          <GameLogo size="small" />
+          
           <button 
             onClick={() => setIsPaused(!isPaused)}
             className="p-2 hover:bg-white/10 rounded-lg text-white transition-colors"
@@ -1015,146 +1055,154 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
         </div>
       </div>
 
-      {/* Minimap Overlay */}
-      <AnimatePresence>
-        {isMapOpen && (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9, x: 20, y: -20 }}
-            animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, x: 20, y: -20 }}
-            className="absolute top-14 right-4 w-64 h-48 bg-black/90 backdrop-blur-xl border border-white/20 rounded-2xl overflow-hidden z-50 shadow-2xl"
-          >
-            <div className="relative w-full h-full p-2">
-              <div className="relative w-full h-full bg-neutral-900/50 rounded-xl overflow-hidden">
-                {/* Player on minimap */}
-                <div 
-                  className="absolute w-2.5 h-2.5 bg-green-500 rounded-full shadow-[0_0_10px_#22c55e] z-10"
-                  style={{ 
-                    left: `${(hudState.playerX / WORLD_WIDTH) * 100}%`, 
-                    top: `${(hudState.playerY / WORLD_HEIGHT) * 100}%`,
-                    transform: 'translate(-50%, -50%)'
-                  }}
-                />
-                {/* Factories on minimap */}
-                {factoriesRef.current.map(f => (
-                  <div 
-                    key={f.id}
-                    className="absolute w-4 h-4 bg-orange-500 rounded-sm border border-white/20"
-                    style={{ 
-                      left: `${(f.x / WORLD_WIDTH) * 100}%`, 
-                      top: `${(f.y / WORLD_HEIGHT) * 100}%`,
-                      transform: 'translate(-50%, -50%)'
-                    }}
-                  />
-                ))}
-                {/* Enemies on minimap */}
-                {enemiesRef.current.map(e => (
-                  <div 
-                    key={e.id}
-                    className="absolute w-2 h-2 bg-red-500 rounded-full"
-                    style={{ 
-                      left: `${(e.x / WORLD_WIDTH) * 100}%`, 
-                      top: `${(e.y / WORLD_HEIGHT) * 100}%`,
-                      transform: 'translate(-50%, -50%)'
-                    }}
-                  />
-                ))}
-                {/* Obstacles on minimap */}
-                {obstacles.current.map((obs, i) => (
-                  <div 
-                    key={i}
-                    className="absolute bg-white/5"
-                    style={{ 
-                      left: `${(obs.x / WORLD_WIDTH) * 100}%`, 
-                      top: `${(obs.y / WORLD_HEIGHT) * 100}%`,
-                      width: `${(obs.w / WORLD_WIDTH) * 100}%`,
-                      height: `${(obs.h / WORLD_HEIGHT) * 100}%`,
-                    }}
-                  />
-                ))}
-              </div>
-              <button 
-                onClick={() => setIsMapOpen(false)}
-                className="absolute top-3 right-3 p-1 bg-black/40 rounded-md text-white/40 hover:text-white transition-colors"
-              >
-                <X size={14} />
-              </button>
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[10px] text-white/40 font-black uppercase tracking-widest">Tactical Map</div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Playable Area */}
+      <div className="flex-1 relative flex items-center justify-center overflow-hidden">
+        <canvas 
+          ref={canvasRef} 
+          width={VIEWPORT_WIDTH} 
+          height={VIEWPORT_HEIGHT} 
+          className="bg-neutral-950 shadow-2xl border border-white/5 max-w-full max-h-full object-contain"
+        />
 
-      {/* Pause Menu Overlay */}
-      <AnimatePresence>
-        {isPaused && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 z-[100] bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              className="w-full max-w-sm bg-neutral-900 border border-white/10 rounded-3xl p-8 shadow-2xl text-center"
+        {/* Minimap Overlay */}
+        <AnimatePresence>
+          {isMapOpen && (
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, x: 20, y: -20 }}
+              animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, x: 20, y: -20 }}
+              className="absolute top-4 right-4 w-64 h-48 bg-black/90 backdrop-blur-xl border border-white/20 rounded-2xl overflow-hidden z-50 shadow-2xl"
             >
-              <div className="mb-8">
-                <h2 className="text-4xl font-black text-white uppercase italic tracking-tighter">Tactical <span className="text-orange-500">Pause</span></h2>
-                <p className="text-white/40 text-[10px] uppercase font-black tracking-widest mt-2">Mission Status: Suspended</p>
-              </div>
-              
-              <div className="flex flex-col gap-3">
-                <button 
-                  onClick={() => setIsPaused(false)}
-                  className="flex items-center justify-center gap-3 px-8 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-orange-400 transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)]"
-                >
-                  <PlayCircle size={20} /> Resume Mission
-                </button>
-                
-                <div className="grid grid-cols-2 gap-3">
-                  <button 
-                    onClick={() => { setIsPaused(false); onRestart(); }}
-                    className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
-                  >
-                    <RotateCcw size={20} className="mb-1" /> Restart
-                  </button>
-
-                  <button 
-                    onClick={onBack}
-                    className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
-                  >
-                    <Home size={20} className="mb-1" /> Menu
-                  </button>
+              <div className="relative w-full h-full p-2">
+                <div className="relative w-full h-full bg-neutral-900/50 rounded-xl overflow-hidden">
+                  {/* Player on minimap */}
+                  <div 
+                    className="absolute w-2.5 h-2.5 bg-green-500 rounded-full shadow-[0_0_10px_#22c55e] z-10"
+                    style={{ 
+                      left: `${(hudState.playerX / WORLD_WIDTH) * 100}%`, 
+                      top: `${(hudState.playerY / WORLD_HEIGHT) * 100}%`,
+                      transform: 'translate(-50%, -50%)'
+                    }}
+                  />
+                  {/* Factories on minimap */}
+                  {factoriesRef.current.map(f => (
+                    <div 
+                      key={f.id}
+                      className="absolute w-4 h-4 bg-orange-500 rounded-sm border border-white/20"
+                      style={{ 
+                        left: `${(f.x / WORLD_WIDTH) * 100}%`, 
+                        top: `${(f.y / WORLD_HEIGHT) * 100}%`,
+                        transform: 'translate(-50%, -50%)'
+                      }}
+                    />
+                  ))}
+                  {/* Enemies on minimap */}
+                  {enemiesRef.current.map(e => (
+                    <div 
+                      key={e.id}
+                      className="absolute w-2 h-2 bg-red-500 rounded-full"
+                      style={{ 
+                        left: `${(e.x / WORLD_WIDTH) * 100}%`, 
+                        top: `${(e.y / WORLD_HEIGHT) * 100}%`,
+                        transform: 'translate(-50%, -50%)'
+                      }}
+                    />
+                  ))}
+                  {/* Obstacles on minimap */}
+                  {obstacles.current.map((obs, i) => (
+                    <div 
+                      key={i}
+                      className="absolute bg-white/5"
+                      style={{ 
+                        left: `${(obs.x / WORLD_WIDTH) * 100}%`, 
+                        top: `${(obs.y / WORLD_HEIGHT) * 100}%`,
+                        width: `${(obs.w / WORLD_WIDTH) * 100}%`,
+                        height: `${(obs.h / WORLD_HEIGHT) * 100}%`,
+                      }}
+                    />
+                  ))}
                 </div>
-
                 <button 
-                  onClick={() => { if(confirm("Exit game?")) window.close(); }}
-                  className="mt-2 py-3 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[10px] transition-colors"
+                  onClick={() => setIsMapOpen(false)}
+                  className="absolute top-3 right-3 p-1 bg-black/40 rounded-md text-white/40 hover:text-white transition-colors"
                 >
-                  Terminate Protocol
+                  <X size={14} />
                 </button>
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[10px] text-white/40 font-black uppercase tracking-widest">Tactical Map</div>
               </div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
 
-      {/* Minimap - REMOVED from direct render, now in AnimatePresence above */}
+        {/* Pause Menu Overlay */}
+        <AnimatePresence>
+          {isPaused && (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 z-[100] bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-4"
+            >
+              <motion.div
+                initial={{ scale: 0.9, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                className="w-full max-w-sm bg-neutral-900 border border-white/10 rounded-3xl p-8 shadow-2xl text-center"
+              >
+                <div className="mb-8">
+                  <h2 className="text-4xl font-black text-white uppercase italic tracking-tighter">Tactical <span className="text-orange-500">Pause</span></h2>
+                  <p className="text-white/40 text-[10px] uppercase font-black tracking-widest mt-2">Mission Status: Suspended</p>
+                </div>
+                
+                <div className="flex flex-col gap-3">
+                  <button 
+                    onClick={() => setIsPaused(false)}
+                    className="flex items-center justify-center gap-3 px-8 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-orange-400 transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)]"
+                  >
+                    <PlayCircle size={20} /> Resume Mission
+                  </button>
+                  
+                  <div className="grid grid-cols-2 gap-3">
+                    <button 
+                      onClick={() => { setIsPaused(false); onRestart(); }}
+                      className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                    >
+                      <RotateCcw size={20} className="mb-1" /> Restart
+                    </button>
 
-      {/* Controls */}
-      <Joystick 
-        settings={settings} 
-        onMove={(dir) => { joystickDir.current = dir; }} 
-      />
+                    <button 
+                      onClick={onBack}
+                      className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                    >
+                      <Home size={20} className="mb-1" /> Menu
+                    </button>
+                  </div>
 
-      <button 
-        onClick={handleShoot}
-        className="fixed bottom-12 right-12 w-24 h-24 bg-orange-500/80 hover:bg-orange-500 rounded-full flex items-center justify-center border-4 border-white/20 shadow-2xl active:scale-90 transition-all group"
-        style={{ opacity: settings.joystickOpacity }}
-      >
-        <Crosshair size={40} className="text-white group-active:rotate-45 transition-transform" />
-      </button>
+                  <button 
+                    onClick={() => { if(confirm("Exit game?")) window.close(); }}
+                    className="mt-2 py-3 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[10px] transition-colors"
+                  >
+                    Terminate Protocol
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Controls */}
+        <Joystick 
+          settings={settings} 
+          onMove={(dir) => { joystickDir.current = dir; }} 
+        />
+
+        <button 
+          onClick={handleShoot}
+          className="absolute bottom-12 right-12 w-24 h-24 bg-orange-500/80 hover:bg-orange-500 rounded-full flex items-center justify-center border-4 border-white/20 shadow-2xl active:scale-90 transition-all group z-40"
+          style={{ opacity: settings.joystickOpacity }}
+        >
+          <Crosshair size={40} className="text-white group-active:rotate-45 transition-transform" />
+        </button>
+      </div>
     </div>
   );
 };
