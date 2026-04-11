@@ -45,6 +45,8 @@ const TANK_HEALTH = 100;
 const BULLET_DAMAGE = 20;
 const ENEMY_SIZE = 20;
 const PLAYER_SIZE = 25;
+const PLAYER_BULLET_RANGE = 800;
+const ENEMY_BULLET_RANGE = 300;
 
 // --- Components ---
 
@@ -58,8 +60,13 @@ const Joystick = ({
   const [active, setActive] = useState(false);
   const [pos, setPos] = useState<Point>({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
+  const touchId = useRef<number | null>(null);
 
   const handleStart = (e: React.TouchEvent | React.MouseEvent) => {
+    if ('touches' in e) {
+      const touch = e.touches[0];
+      touchId.current = touch.identifier;
+    }
     setActive(true);
     updatePos(e);
   };
@@ -69,8 +76,14 @@ const Joystick = ({
     updatePos(e);
   }, [active]);
 
-  const handleEnd = useCallback(() => {
+  const handleEnd = useCallback((e: TouchEvent | MouseEvent) => {
+    if ('touches' in e) {
+      // Check if the touch that started the joystick is still active
+      const stillActive = Array.from(e.touches).some(t => t.identifier === touchId.current);
+      if (stillActive) return;
+    }
     setActive(false);
+    touchId.current = null;
     setPos({ x: 0, y: 0 });
     onMove({ x: 0, y: 0 });
   }, [onMove]);
@@ -81,8 +94,18 @@ const Joystick = ({
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
     
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    let clientX = 0;
+    let clientY = 0;
+
+    if (e.touches) {
+      // Find the specific touch that started the joystick
+      const touch = Array.from(e.touches as TouchList).find(t => t.identifier === touchId.current) || e.touches[0];
+      clientX = touch.clientX;
+      clientY = touch.clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
 
     let dx = clientX - centerX;
     let dy = clientY - centerY;
@@ -603,11 +626,69 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
       type: 'bullet',
       ownerId: 'player',
       speed: BULLET_SPEED,
+      range: PLAYER_BULLET_RANGE,
+      distanceTraveled: 0,
     };
 
     bulletsRef.current.push(bullet);
     playerRef.current.lastShot = now;
   }, [isPaused]);
+
+  // Input Handling (Keyboard & Mouse)
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const keysPressed = useRef<{ [key: string]: boolean }>({});
+
+  useEffect(() => {
+    setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      keysPressed.current[e.key.toLowerCase()] = true;
+      updateJoystickFromKeys();
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      keysPressed.current[e.key.toLowerCase()] = false;
+      updateJoystickFromKeys();
+    };
+
+    const updateJoystickFromKeys = () => {
+      let dx = 0;
+      let dy = 0;
+      if (keysPressed.current['w'] || keysPressed.current['arrowup']) dy -= 1;
+      if (keysPressed.current['s'] || keysPressed.current['arrowdown']) dy += 1;
+      if (keysPressed.current['a'] || keysPressed.current['arrowleft']) dx -= 1;
+      if (keysPressed.current['d'] || keysPressed.current['arrowright']) dx += 1;
+
+      // Normalize diagonal movement
+      if (dx !== 0 && dy !== 0) {
+        const length = Math.sqrt(dx * dx + dy * dy);
+        dx /= length;
+        dy /= length;
+      }
+
+      // Only override if keys are actually pressed or were just released
+      joystickDir.current = { x: dx, y: dy };
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleMouseDown = (e: MouseEvent) => {
+      // Only fire if not clicking on a button/HUD
+      if (e.button === 0 && !(e.target instanceof HTMLButtonElement) && !(e.target as HTMLElement).closest('button')) {
+        handleShoot();
+      }
+    };
+    window.addEventListener('mousedown', handleMouseDown);
+    return () => window.removeEventListener('mousedown', handleMouseDown);
+  }, [handleShoot]);
 
   // Game Loop
   useEffect(() => {
@@ -704,15 +785,21 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
       }
 
       // Update Bullets
-      bulletsRef.current = bulletsRef.current.map(b => ({
-        ...b,
-        x: b.x + Math.cos(b.rotation) * b.speed * dt,
-        y: b.y + Math.sin(b.rotation) * b.speed * dt,
-      })).filter(b => {
+      bulletsRef.current = bulletsRef.current.map(b => {
+        const dx = Math.cos(b.rotation) * b.speed * dt;
+        const dy = Math.sin(b.rotation) * b.speed * dt;
+        return {
+          ...b,
+          x: b.x + dx,
+          y: b.y + dy,
+          distanceTraveled: (b.distanceTraveled || 0) + Math.sqrt(dx * dx + dy * dy),
+        };
+      }).filter(b => {
         const inBounds = b.x > 0 && b.x < WORLD_WIDTH && b.y > 0 && b.y < WORLD_HEIGHT;
         const hitWall = checkCollision(b.x, b.y, 5);
+        const withinRange = b.range ? (b.distanceTraveled || 0) < b.range : true;
         if (hitWall) createExplosion(b.x, b.y, '#666', 3);
-        return inBounds && !hitWall;
+        return inBounds && !hitWall && withinRange;
       });
 
       // Update Particles
@@ -783,6 +870,8 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
             type: 'bullet',
             ownerId: e.id,
             speed: BULLET_SPEED,
+            range: ENEMY_BULLET_RANGE,
+            distanceTraveled: 0,
           };
           bulletsRef.current.push(bullet);
           return { ...e, x: nx, y: ny, rotation, lastShot: now };
@@ -793,6 +882,26 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
 
       // Collision Detection
       const nowTime = Date.now();
+      
+      // Bullet vs Bullet
+      const playerBullets = bulletsRef.current.filter(b => b.ownerId === 'player');
+      const enemyBullets = bulletsRef.current.filter(b => b.ownerId !== 'player');
+      const bulletsToRemove = new Set<string>();
+      
+      playerBullets.forEach(pb => {
+        enemyBullets.forEach(eb => {
+          const dist = Math.sqrt((pb.x - eb.x) ** 2 + (pb.y - eb.y) ** 2);
+          if (dist < 15) {
+            bulletsToRemove.add(pb.id);
+            bulletsToRemove.add(eb.id);
+            createExplosion((pb.x + eb.x) / 2, (pb.y + eb.y) / 2, '#fbbf24', 5);
+          }
+        });
+      });
+      
+      if (bulletsToRemove.size > 0) {
+        bulletsRef.current = bulletsRef.current.filter(b => !bulletsToRemove.has(b.id));
+      }
       
       // Bullet vs Enemy
       enemiesRef.current = enemiesRef.current.map(e => {
@@ -1189,19 +1298,24 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
           )}
         </AnimatePresence>
 
-        {/* Controls */}
-        <Joystick 
-          settings={settings} 
-          onMove={(dir) => { joystickDir.current = dir; }} 
-        />
+        {/* Controls - Only on Touch Devices */}
+        {isTouchDevice && (
+          <>
+            <Joystick 
+              settings={settings} 
+              onMove={(dir) => { joystickDir.current = dir; }} 
+            />
 
-        <button 
-          onClick={handleShoot}
-          className="absolute bottom-12 right-12 w-24 h-24 bg-orange-500/80 hover:bg-orange-500 rounded-full flex items-center justify-center border-4 border-white/20 shadow-2xl active:scale-90 transition-all group z-40"
-          style={{ opacity: settings.joystickOpacity }}
-        >
-          <Crosshair size={40} className="text-white group-active:rotate-45 transition-transform" />
-        </button>
+            <button 
+              onMouseDown={(e) => { e.preventDefault(); handleShoot(); }}
+              onTouchStart={(e) => { e.preventDefault(); handleShoot(); }}
+              className="absolute bottom-12 right-12 w-24 h-24 bg-orange-500/80 hover:bg-orange-500 rounded-full flex items-center justify-center border-4 border-white/20 shadow-2xl active:scale-90 transition-all group z-40"
+              style={{ opacity: settings.joystickOpacity }}
+            >
+              <Crosshair size={40} className="text-white group-active:rotate-45 transition-transform" />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -1241,6 +1355,7 @@ const GameOver = ({ onRestart, type }: { onRestart: () => void; type: 'VICTORY' 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>('MENU');
   const [stage, setStage] = useState(1);
+  const [maxStage, setMaxStage] = useState(1);
   const [isPortrait, setIsPortrait] = useState(false);
   const [settings, setSettings] = useState<GameSettings>({
     volume: 0.8,
@@ -1257,6 +1372,31 @@ export default function App() {
     armor: 100,
     credits: 0
   });
+
+  // Load persistence
+  useEffect(() => {
+    const savedMaxStage = localStorage.getItem('war-tank-max-stage');
+    if (savedMaxStage) setMaxStage(parseInt(savedMaxStage));
+
+    const savedUpgrades = localStorage.getItem('war-tank-upgrades');
+    if (savedUpgrades) setUpgrades(JSON.parse(savedUpgrades));
+
+    const savedSettings = localStorage.getItem('war-tank-settings');
+    if (savedSettings) setSettings(JSON.parse(savedSettings));
+  }, []);
+
+  // Save persistence
+  useEffect(() => {
+    localStorage.setItem('war-tank-max-stage', maxStage.toString());
+  }, [maxStage]);
+
+  useEffect(() => {
+    localStorage.setItem('war-tank-upgrades', JSON.stringify(upgrades));
+  }, [upgrades]);
+
+  useEffect(() => {
+    localStorage.setItem('war-tank-settings', JSON.stringify(settings));
+  }, [settings]);
 
   const handleUpgrade = (type: keyof PlayerUpgrades) => {
     setUpgrades(prev => {
@@ -1331,16 +1471,20 @@ export default function App() {
   };
 
   const handleVictory = () => {
+    const next = stage + 1;
+    if (next > maxStage) {
+      setMaxStage(next);
+    }
     setGameState('VICTORY');
   };
 
   const nextStage = () => {
-    setStage(prev => prev + 1);
+    const next = stage + 1;
+    setStage(next);
     setGameState('PLAYING');
   };
 
   const resetGame = () => {
-    setStage(1);
     setGameState('MENU');
   };
 
@@ -1413,7 +1557,7 @@ export default function App() {
         {gameState === 'LEVEL_SELECT' && (
           <motion.div key="level-select" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <LevelSelect 
-              currentStage={stage} 
+              currentStage={maxStage} 
               onSelect={(level) => { setStage(level); setGameState('PLAYING'); }} 
               onBack={() => setGameState('MENU')} 
             />

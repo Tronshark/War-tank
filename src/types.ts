@@ -34,6 +34,8 @@ export interface Entity {
 export interface Bullet extends Entity {
   ownerId: string;
   speed: number;
+  range?: number;
+  distanceTraveled?: number;
 }
 
 export interface Tank extends Entity {
