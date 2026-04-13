@@ -1,4 +1,6 @@
-export type GameState = 'MENU' | 'OPTIONS' | 'PLAYING' | 'GAMEOVER' | 'VICTORY' | 'LEVEL_SELECT' | 'UPGRADES';
+export type GameState = 'MENU' | 'OPTIONS' | 'PLAYING' | 'GAMEOVER' | 'VICTORY' | 'LEVEL_SELECT' | 'GARAGE';
+
+export type TankModel = 'BASIC' | 'DUAL' | 'FOUR' | 'EIGHT';
 
 export interface PlayerUpgrades {
   damage: number;
@@ -6,6 +8,8 @@ export interface PlayerUpgrades {
   cooldown: number;
   armor: number;
   credits: number;
+  unlockedTanks: TankModel[];
+  selectedTank: TankModel;
 }
 
 export interface GameSettings {

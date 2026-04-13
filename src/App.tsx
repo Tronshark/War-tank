@@ -27,9 +27,13 @@ import {
   RotateCcw,
   Home,
   Map as MapIcon,
-  X
+  X,
+  Target,
+  MoveHorizontal,
+  Plus,
+  Compass
 } from 'lucide-react';
-import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle } from './types';
+import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle, TankModel } from './types';
 import { soundManager } from './services/soundService';
 import { StatusBar } from '@capacitor/status-bar';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
@@ -217,7 +221,7 @@ const GameLogo = ({ size = 'large' }: { size?: 'small' | 'large' }) => (
   </motion.div>
 );
 
-const MainMenu = ({ onStart, onUpgrades, onOptions, onExit }: { onStart: () => void; onUpgrades: () => void; onOptions: () => void; onExit: () => void }) => (
+const MainMenu = ({ onStart, onGarage, onOptions, onExit }: { onStart: () => void; onGarage: () => void; onOptions: () => void; onExit: () => void }) => (
   <div className="relative w-full h-screen bg-neutral-900 flex flex-col items-center justify-center overflow-y-auto p-4">
     {/* Background Tank Image */}
     <div className="absolute inset-0 opacity-40">
@@ -242,7 +246,7 @@ const MainMenu = ({ onStart, onUpgrades, onOptions, onExit }: { onStart: () => v
       
       <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full max-w-md mt-2 sm:mt-4">
         <MenuButton icon={<Play size={18} />} label="Start" onClick={onStart} primary />
-        <MenuButton icon={<ZapIcon size={18} />} label="Upgrades" onClick={onUpgrades} />
+        <MenuButton icon={<ZapIcon size={18} />} label="Garage" onClick={onGarage} />
         <MenuButton icon={<Settings size={18} />} label="Options" onClick={onOptions} />
         <MenuButton icon={<LogOut size={18} />} label="Exit" onClick={onExit} />
       </div>
@@ -428,7 +432,17 @@ const LevelSelect = ({ currentStage, onSelect, onBack }: { currentStage: number;
 );
 };
 
-const UpgradeMenu = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onUpgrade: (type: keyof PlayerUpgrades) => void; onBack: () => void }) => {
+const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onUpgrade: (type: string) => void; onBack: () => void }) => {
+  const [activeTab, setActiveTab] = useState<'TANKS' | 'UPGRADES'>('TANKS');
+
+  const tanks = [
+    { id: 'BASIC', label: 'Basic Tank', ability: 'Standard Fire', cost: 0, icon: <Target size={24} /> },
+    { id: 'DUAL', label: 'Dual Barrel', ability: 'Front & Back Fire', cost: 1000, icon: <MoveHorizontal size={24} /> },
+    { id: 'FOUR', label: 'Four Barrel', ability: '4-Way Fire', cost: 2500, icon: <Plus size={24} /> },
+    { id: 'EIGHT', label: 'Eight Barrel', ability: 'All Directions', cost: 5000, icon: <Compass size={24} /> },
+    { id: 'SOON', label: '???', ability: 'Coming Soon', cost: 99999, icon: <Lock size={24} /> },
+  ];
+
   const upgradeItems = [
     { id: 'damage', label: 'Damage', icon: <Sword size={18} />, cost: (upgrades.damage - 19) * 100, current: upgrades.damage },
     { id: 'speed', label: 'Speed', icon: <ZapIcon size={18} />, cost: Math.round((upgrades.speed - 2.9) * 500), current: upgrades.speed.toFixed(1) },
@@ -437,52 +451,111 @@ const UpgradeMenu = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades
   ];
 
   return (
-    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-y-auto">
-      <button 
-        onClick={onBack} 
-        className="absolute top-4 left-4 flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 z-50"
-      >
-        <ChevronLeft size={16} />
-        <span className="font-black uppercase tracking-widest text-[10px]">Back</span>
-      </button>
+    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center p-4 relative overflow-y-auto">
+      {/* Header */}
+      <div className="w-full max-w-5xl flex items-center justify-between mb-6 z-50">
+        <button 
+          onClick={onBack} 
+          className="flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-4 py-2 rounded-xl border border-white/10"
+        >
+          <ChevronLeft size={18} />
+          <span className="font-black uppercase tracking-widest text-xs">Menu</span>
+        </button>
 
-      <div className="absolute top-4 right-4 flex items-center gap-2 bg-orange-500/10 px-4 py-2 rounded-full border border-orange-500/20 z-40">
-        <Coins className="text-orange-500" size={18} />
-        <span className="text-lg font-black text-white">{upgrades.credits}</span>
+        <div className="flex bg-neutral-900 p-1 rounded-xl border border-white/5">
+          <button 
+            onClick={() => setActiveTab('TANKS')}
+            className={`px-6 py-2 rounded-lg font-black uppercase tracking-widest text-xs transition-all ${activeTab === 'TANKS' ? 'bg-orange-500 text-white' : 'text-white/40 hover:text-white'}`}
+          >
+            Tanks
+          </button>
+          <button 
+            onClick={() => setActiveTab('UPGRADES')}
+            className={`px-6 py-2 rounded-lg font-black uppercase tracking-widest text-xs transition-all ${activeTab === 'UPGRADES' ? 'bg-orange-500 text-white' : 'text-white/40 hover:text-white'}`}
+          >
+            Upgrades
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 bg-orange-500/10 px-4 py-2 rounded-xl border border-orange-500/20">
+          <Coins className="text-orange-500" size={18} />
+          <span className="text-lg font-black text-white">{upgrades.credits}</span>
+        </div>
       </div>
 
-      <div className="my-auto flex flex-col items-center w-full">
-        <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tighter mb-4 sm:mb-6 italic">Tank <span className="text-orange-500">Upgrades</span></h2>
+      <div className="w-full max-w-5xl my-auto">
+        <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tighter mb-8 italic text-center">
+          War <span className="text-orange-500">Garage</span>
+        </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-3xl w-full">
-        {upgradeItems.map((item) => (
-          <div key={item.id} className="bg-neutral-900 border border-white/10 rounded-2xl p-4 flex items-center gap-4">
-            <div className="p-2 bg-orange-500/20 rounded-lg text-orange-500">
-              {item.icon}
-            </div>
-            <div className="flex-1">
-              <div className="flex justify-between items-center mb-1">
-                <h3 className="text-xs font-black text-white uppercase tracking-widest">{item.label}</h3>
-                <span className="text-[9px] text-white/40 font-black uppercase tracking-widest">{item.current}</span>
-              </div>
-              <button
-                disabled={upgrades.credits < item.cost}
-                onClick={() => onUpgrade(item.id as keyof PlayerUpgrades)}
-                className={`w-full py-2 rounded-lg font-black uppercase tracking-widest text-[10px] transition-all ${
-                  upgrades.credits >= item.cost 
-                    ? 'bg-orange-500 text-white hover:bg-orange-400' 
-                    : 'bg-neutral-800 text-white/20 cursor-not-allowed'
-                }`}
-              >
-                Upgrade ({item.cost})
-              </button>
-            </div>
+        {activeTab === 'TANKS' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {tanks.map((tank) => {
+              const isUnlocked = upgrades.unlockedTanks.includes(tank.id as TankModel);
+              const isSelected = upgrades.selectedTank === tank.id;
+              const canAfford = upgrades.credits >= tank.cost;
+
+              return (
+                <div 
+                  key={tank.id}
+                  className={`relative bg-neutral-900 border-2 rounded-3xl p-6 transition-all ${isSelected ? 'border-orange-500 shadow-[0_0_30px_rgba(249,115,22,0.2)]' : 'border-white/5 hover:border-white/10'}`}
+                >
+                  <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center ${isSelected ? 'bg-orange-500 text-white' : 'bg-white/5 text-white/40'}`}>
+                    {tank.icon}
+                  </div>
+                  <h3 className="text-lg font-black text-white uppercase tracking-tighter text-center mb-1">{tank.label}</h3>
+                  <p className="text-[10px] text-orange-500 font-black uppercase tracking-widest text-center mb-6">{tank.ability}</p>
+                  
+                  <button
+                    disabled={!isUnlocked && !canAfford}
+                    onClick={() => onUpgrade(tank.id)}
+                    className={`w-full py-3 rounded-xl font-black uppercase tracking-widest text-xs transition-all ${
+                      isSelected 
+                        ? 'bg-white text-black cursor-default' 
+                        : isUnlocked 
+                          ? 'bg-neutral-800 text-white hover:bg-neutral-700' 
+                          : canAfford 
+                            ? 'bg-orange-500 text-white hover:bg-orange-400' 
+                            : 'bg-neutral-800 text-white/20 cursor-not-allowed'
+                    }`}
+                  >
+                    {isSelected ? 'Selected' : isUnlocked ? 'Select' : `Buy (${tank.cost})`}
+                  </button>
+                </div>
+              );
+            })}
           </div>
-        ))}
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
+            {upgradeItems.map((item) => (
+              <div key={item.id} className="bg-neutral-900 border border-white/10 rounded-2xl p-5 flex items-center gap-5">
+                <div className="p-3 bg-orange-500/20 rounded-xl text-orange-500">
+                  {item.icon}
+                </div>
+                <div className="flex-1">
+                  <div className="flex justify-between items-center mb-2">
+                    <h3 className="text-xs font-black text-white uppercase tracking-widest">{item.label}</h3>
+                    <span className="text-[10px] text-white/40 font-black uppercase tracking-widest">{item.current}</span>
+                  </div>
+                  <button
+                    disabled={upgrades.credits < item.cost}
+                    onClick={() => onUpgrade(item.id)}
+                    className={`w-full py-2.5 rounded-lg font-black uppercase tracking-widest text-[10px] transition-all ${
+                      upgrades.credits >= item.cost 
+                        ? 'bg-orange-500 text-white hover:bg-orange-400' 
+                        : 'bg-neutral-800 text-white/20 cursor-not-allowed'
+                    }`}
+                  >
+                    Upgrade ({item.cost})
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
-  </div>
-);
+  );
 };
 
 const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, onReward, onRestart, onBack }: { 
@@ -563,10 +636,21 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   const particlesRef = useRef<Particle[]>([]);
   const factoriesRef = useRef<Factory[]>([]);
   
+  // Sync upgrades to player ref
+  useEffect(() => {
+    playerRef.current.speed = upgrades.speed;
+    playerRef.current.cooldown = upgrades.cooldown;
+    playerRef.current.maxHealth = upgrades.armor;
+    // If health is full or near full, keep it synced with max health
+    if (playerRef.current.health > upgrades.armor) {
+      playerRef.current.health = upgrades.armor;
+    }
+  }, [upgrades]);
+
   // State for HUD only (updated periodically)
   const [hudState, setHudState] = useState({
-    playerHealth: TANK_HEALTH,
-    playerMaxHealth: TANK_HEALTH,
+    playerHealth: upgrades.armor,
+    playerMaxHealth: upgrades.armor,
     playerLives: 3,
     factoriesCount: stage,
     enemiesCount: 0,
@@ -680,23 +764,42 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
     if (now - p.lastShot < p.cooldown) return;
 
     soundManager.playShoot();
-    const bullet: Bullet = {
-      id: `bullet-${now}`,
-      x: p.x + Math.cos(p.rotation) * 30,
-      y: p.y + Math.sin(p.rotation) * 30,
-      rotation: p.rotation,
+    
+    const createBullet = (angle: number) => ({
+      id: `bullet-${now}-${Math.random()}`,
+      x: p.x + Math.cos(angle) * 30,
+      y: p.y + Math.sin(angle) * 30,
+      rotation: angle,
       health: 1,
       maxHealth: 1,
-      type: 'bullet',
+      type: 'bullet' as const,
       ownerId: 'player',
       speed: BULLET_SPEED,
       range: PLAYER_BULLET_RANGE,
       distanceTraveled: 0,
-    };
+    });
 
-    bulletsRef.current.push(bullet);
+    const newBullets: Bullet[] = [];
+    const model = upgrades.selectedTank;
+
+    if (model === 'BASIC') {
+      newBullets.push(createBullet(p.rotation));
+    } else if (model === 'DUAL') {
+      newBullets.push(createBullet(p.rotation));
+      newBullets.push(createBullet(p.rotation + Math.PI));
+    } else if (model === 'FOUR') {
+      for (let i = 0; i < 4; i++) {
+        newBullets.push(createBullet(p.rotation + (i * Math.PI / 2)));
+      }
+    } else if (model === 'EIGHT') {
+      for (let i = 0; i < 8; i++) {
+        newBullets.push(createBullet(p.rotation + (i * Math.PI / 4)));
+      }
+    }
+
+    bulletsRef.current.push(...newBullets);
     playerRef.current.lastShot = now;
-  }, [isPaused]);
+  }, [isPaused, upgrades.selectedTank]);
 
   // Input Handling (Keyboard & Mouse)
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -1300,10 +1403,33 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         ctx.save();
         ctx.translate(drawP.x, drawP.y);
         ctx.rotate(drawP.rotation);
+        
+        // Body
         ctx.fillStyle = '#f97316';
         ctx.fillRect(-PLAYER_SIZE/2, -PLAYER_SIZE*0.75/2, PLAYER_SIZE, PLAYER_SIZE*0.75);
+        
+        // Barrels
         ctx.fillStyle = '#c2410c';
-        ctx.fillRect(0, -PLAYER_SIZE*0.25/2, PLAYER_SIZE*0.75, PLAYER_SIZE*0.25);
+        const model = upgrades.selectedTank;
+        
+        const drawBarrel = (angle: number) => {
+          ctx.save();
+          ctx.rotate(angle);
+          ctx.fillRect(0, -PLAYER_SIZE*0.25/2, PLAYER_SIZE*0.75, PLAYER_SIZE*0.25);
+          ctx.restore();
+        };
+
+        if (model === 'BASIC') {
+          drawBarrel(0);
+        } else if (model === 'DUAL') {
+          drawBarrel(0);
+          drawBarrel(Math.PI);
+        } else if (model === 'FOUR') {
+          for (let i = 0; i < 4; i++) drawBarrel(i * Math.PI / 2);
+        } else if (model === 'EIGHT') {
+          for (let i = 0; i < 8; i++) drawBarrel(i * Math.PI / 4);
+        }
+        
         ctx.restore();
         // Health bar
         ctx.fillStyle = '#222';
@@ -1337,7 +1463,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
     animationFrameId = requestAnimationFrame(update);
     return () => cancelAnimationFrame(animationFrameId);
-  }, [stage, onGameOver, onVictory, isPaused]);
+  }, [stage, onGameOver, onVictory, isPaused, upgrades]);
 
   return (
     <div className="w-full h-screen bg-neutral-900 flex flex-col overflow-hidden relative">
@@ -1639,7 +1765,9 @@ export default function App() {
     speed: 3,
     cooldown: 500,
     armor: 100,
-    credits: 0
+    credits: 0,
+    unlockedTanks: ['BASIC'],
+    selectedTank: 'BASIC'
   });
 
   // Load persistence
@@ -1667,7 +1795,7 @@ export default function App() {
     localStorage.setItem('war-tank-settings', JSON.stringify(settings));
   }, [settings]);
 
-  const handleUpgrade = (type: keyof PlayerUpgrades) => {
+  const handleUpgrade = (type: string) => {
     setUpgrades(prev => {
       let cost = 0;
       let next = { ...prev };
@@ -1695,6 +1823,22 @@ export default function App() {
         if (prev.credits >= cost) {
           next.armor += 50;
           next.credits -= cost;
+        }
+      } else if (['BASIC', 'DUAL', 'FOUR', 'EIGHT'].includes(type)) {
+        const model = type as TankModel;
+        const tankCosts: Record<TankModel, number> = {
+          BASIC: 0,
+          DUAL: 1000,
+          FOUR: 2500,
+          EIGHT: 5000
+        };
+        
+        if (prev.unlockedTanks.includes(model)) {
+          next.selectedTank = model;
+        } else if (prev.credits >= tankCosts[model]) {
+          next.unlockedTanks = [...prev.unlockedTanks, model];
+          next.credits -= tankCosts[model];
+          next.selectedTank = model;
         }
       }
       
@@ -1808,7 +1952,7 @@ export default function App() {
           <motion.div key="menu" exit={{ opacity: 0 }}>
             <MainMenu 
               onStart={() => setGameState('LEVEL_SELECT')} 
-              onUpgrades={() => setGameState('UPGRADES')}
+              onGarage={() => setGameState('GARAGE')}
               onOptions={() => setGameState('OPTIONS')} 
               onExit={handleExit}
             />
@@ -1854,9 +1998,9 @@ export default function App() {
           </motion.div>
         )}
 
-        {gameState === 'UPGRADES' && (
-          <motion.div key="upgrades" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <UpgradeMenu 
+        {gameState === 'GARAGE' && (
+          <motion.div key="garage" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <Garage 
               upgrades={upgrades} 
               onUpgrade={handleUpgrade} 
               onBack={() => setGameState('MENU')} 
