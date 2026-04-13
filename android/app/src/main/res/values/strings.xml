@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">War Tank: Factory Siege</string>
+    <string name="title_activity_main">War Tank: Factory Siege</string>
+    <string name="package_name">com.wartank.factorysiege</string>
+    <string name="custom_url_scheme">com.wartank.factorysiege</string>
+</resources>
