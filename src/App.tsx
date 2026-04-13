@@ -218,7 +218,7 @@ const GameLogo = ({ size = 'large' }: { size?: 'small' | 'large' }) => (
 );
 
 const MainMenu = ({ onStart, onUpgrades, onOptions, onExit }: { onStart: () => void; onUpgrades: () => void; onOptions: () => void; onExit: () => void }) => (
-  <div className="relative w-full h-screen bg-neutral-900 flex flex-col items-center justify-center overflow-hidden p-4">
+  <div className="relative w-full h-screen bg-neutral-900 flex flex-col items-center justify-center overflow-y-auto p-4">
     {/* Background Tank Image */}
     <div className="absolute inset-0 opacity-40">
       <img 
@@ -230,17 +230,17 @@ const MainMenu = ({ onStart, onUpgrades, onOptions, onExit }: { onStart: () => v
       <div className="absolute inset-0 bg-gradient-to-t from-neutral-900 via-transparent to-neutral-900" />
     </div>
 
-    <div className="relative z-10 flex flex-col items-center">
+    <div className="relative z-10 flex flex-col items-center my-auto">
       <motion.div 
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="mb-8 text-center"
+        className="mb-6 sm:mb-8 text-center"
       >
-        <h1 className="text-6xl font-black text-white uppercase italic tracking-tighter">War <span className="text-orange-500">Tank</span></h1>
-        <p className="text-white/40 text-xs uppercase font-black tracking-widest mt-2">Tactical Combat Simulator</p>
+        <h1 className="text-4xl sm:text-6xl font-black text-white uppercase italic tracking-tighter">War <span className="text-orange-500">Tank</span></h1>
+        <p className="text-white/40 text-[10px] sm:text-xs uppercase font-black tracking-widest mt-1 sm:mt-2">Tactical Combat Simulator</p>
       </motion.div>
       
-      <div className="grid grid-cols-2 gap-3 w-full max-w-md mt-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full max-w-md mt-2 sm:mt-4">
         <MenuButton icon={<Play size={18} />} label="Start" onClick={onStart} primary />
         <MenuButton icon={<ZapIcon size={18} />} label="Upgrades" onClick={onUpgrades} />
         <MenuButton icon={<Settings size={18} />} label="Options" onClick={onOptions} />
@@ -267,7 +267,7 @@ const MenuButton = ({ icon, label, onClick, primary = false }: { icon: any; labe
 );
 
 const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings; setSettings: (s: GameSettings) => void; onBack: () => void }) => (
-  <div className="w-full h-screen bg-neutral-950 flex items-center justify-center p-4 relative overflow-hidden">
+  <div className="w-full h-screen bg-neutral-950 flex items-center justify-center p-4 relative overflow-y-auto">
     <button 
       onClick={onBack} 
       className="absolute top-4 left-4 flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 z-50"
@@ -279,13 +279,13 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="w-full max-w-3xl bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl grid grid-cols-2 gap-8"
+      className="w-full max-w-3xl bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 my-auto"
     >
-      <div className="space-y-6">
-        <h2 className="text-2xl font-black text-white uppercase tracking-tight italic">Tactical <span className="text-orange-500">Settings</span></h2>
+      <div className="space-y-4 sm:space-y-6">
+        <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight italic">Tactical <span className="text-orange-500">Settings</span></h2>
         
         {/* Volume */}
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           <div className="flex items-center gap-2 text-orange-500">
             <Volume2 size={16} />
             <span className="text-[10px] font-black uppercase tracking-widest">Audio Volume</span>
@@ -299,7 +299,7 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
         </div>
 
         {/* Quality */}
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           <div className="flex items-center gap-2 text-orange-500">
             <Monitor size={16} />
             <span className="text-[10px] font-black uppercase tracking-widest">Visual Quality</span>
@@ -365,7 +365,7 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
         </div>
         <button 
           onClick={onBack}
-          className="w-full mt-4 py-3 bg-white text-black font-black uppercase tracking-widest text-xs rounded-xl hover:bg-neutral-200 transition-colors"
+          className="w-full mt-2 sm:mt-4 py-3 bg-white text-black font-black uppercase tracking-widest text-xs rounded-xl hover:bg-neutral-200 transition-colors"
         >
           Save & Return
         </button>
@@ -388,7 +388,7 @@ const LevelSelect = ({ currentStage, onSelect, onBack }: { currentStage: number;
   const levels = Array.from({ length: 12 }, (_, i) => i + 1);
   
   return (
-    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-y-auto">
       <button 
         onClick={onBack} 
         className="absolute top-4 left-4 flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 z-50"
@@ -397,9 +397,10 @@ const LevelSelect = ({ currentStage, onSelect, onBack }: { currentStage: number;
         <span className="font-black uppercase tracking-widest text-[10px]">Back</span>
       </button>
 
-      <h2 className="text-3xl font-black text-white uppercase tracking-tighter mb-6 italic">Select <span className="text-orange-500">Mission</span></h2>
+      <div className="my-auto flex flex-col items-center w-full">
+        <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tighter mb-4 sm:mb-6 italic">Select <span className="text-orange-500">Mission</span></h2>
 
-      <div className="grid grid-cols-6 gap-3 max-w-2xl w-full">
+        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 sm:gap-3 max-w-2xl w-full">
         {levels.map((level) => {
           const isLocked = level > currentStage;
           return (
@@ -423,7 +424,8 @@ const LevelSelect = ({ currentStage, onSelect, onBack }: { currentStage: number;
         })}
       </div>
     </div>
-  );
+  </div>
+);
 };
 
 const UpgradeMenu = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onUpgrade: (type: keyof PlayerUpgrades) => void; onBack: () => void }) => {
@@ -435,7 +437,7 @@ const UpgradeMenu = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades
   ];
 
   return (
-    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-y-auto">
       <button 
         onClick={onBack} 
         className="absolute top-4 left-4 flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 z-50"
@@ -444,14 +446,15 @@ const UpgradeMenu = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades
         <span className="font-black uppercase tracking-widest text-[10px]">Back</span>
       </button>
 
-      <div className="absolute top-4 right-4 flex items-center gap-2 bg-orange-500/10 px-4 py-2 rounded-full border border-orange-500/20">
+      <div className="absolute top-4 right-4 flex items-center gap-2 bg-orange-500/10 px-4 py-2 rounded-full border border-orange-500/20 z-40">
         <Coins className="text-orange-500" size={18} />
         <span className="text-lg font-black text-white">{upgrades.credits}</span>
       </div>
 
-      <h2 className="text-3xl font-black text-white uppercase tracking-tighter mb-6 italic">Tank <span className="text-orange-500">Upgrades</span></h2>
+      <div className="my-auto flex flex-col items-center w-full">
+        <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tighter mb-4 sm:mb-6 italic">Tank <span className="text-orange-500">Upgrades</span></h2>
 
-      <div className="grid grid-cols-2 gap-4 max-w-3xl w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-3xl w-full">
         {upgradeItems.map((item) => (
           <div key={item.id} className="bg-neutral-900 border border-white/10 rounded-2xl p-4 flex items-center gap-4">
             <div className="p-2 bg-orange-500/20 rounded-lg text-orange-500">
@@ -478,7 +481,8 @@ const UpgradeMenu = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades
         ))}
       </div>
     </div>
-  );
+  </div>
+);
 };
 
 const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, onReward, onRestart, onBack }: { 
@@ -1498,60 +1502,65 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
               <motion.div
                 initial={{ scale: 0.9, y: 20 }}
                 animate={{ scale: 1, y: 0 }}
-                className="w-full max-w-sm bg-neutral-900 border border-white/10 rounded-3xl p-8 shadow-2xl text-center"
+                className="w-full max-w-2xl bg-neutral-900 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl"
               >
-                <div className="mb-8">
-                  <h2 className="text-4xl font-black text-white uppercase italic tracking-tighter">Tactical <span className="text-orange-500">Pause</span></h2>
-                  <p className="text-white/40 text-[10px] uppercase font-black tracking-widest mt-2">Mission Status: Suspended</p>
-                </div>
-                
-                <div className="flex flex-col gap-3">
-                  {/* Sound Control in Pause Menu */}
-                  <div className="bg-white/5 p-4 rounded-2xl border border-white/10 mb-2">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2 text-white/60">
-                        <Volume2 size={16} />
-                        <span className="text-[10px] font-black uppercase tracking-widest">Audio Level</span>
-                      </div>
-                      <span className="text-orange-500 font-black text-[10px]">{Math.round(settings.volume * 100)}%</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-10 items-center">
+                  {/* Left Side: Info & Sound */}
+                  <div className="text-center sm:text-left">
+                    <div className="mb-6">
+                      <h2 className="text-3xl sm:text-4xl font-black text-white uppercase italic tracking-tighter leading-none">Tactical <span className="text-orange-500">Pause</span></h2>
+                      <p className="text-white/40 text-[10px] uppercase font-black tracking-widest mt-2">Mission Status: Suspended</p>
                     </div>
-                    <input 
-                      type="range" min="0" max="1" step="0.01" 
-                      value={settings.volume} 
-                      onChange={(e) => setSettings({ ...settings, volume: parseFloat(e.target.value) })}
-                      className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                    />
+
+                    <div className="bg-white/5 p-4 rounded-2xl border border-white/10">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2 text-white/60">
+                          <Volume2 size={16} />
+                          <span className="text-[10px] font-black uppercase tracking-widest">Audio Level</span>
+                        </div>
+                        <span className="text-orange-500 font-black text-[10px]">{Math.round(settings.volume * 100)}%</span>
+                      </div>
+                      <input 
+                        type="range" min="0" max="1" step="0.01" 
+                        value={settings.volume} 
+                        onChange={(e) => setSettings({ ...settings, volume: parseFloat(e.target.value) })}
+                        className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                      />
+                    </div>
                   </div>
 
-                  <button 
-                    onClick={() => setIsPaused(false)}
-                    className="flex items-center justify-center gap-3 px-8 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-orange-400 transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)]"
-                  >
-                    <PlayCircle size={20} /> Resume Mission
-                  </button>
-                  
-                  <div className="grid grid-cols-2 gap-3">
+                  {/* Right Side: Actions */}
+                  <div className="flex flex-col gap-3">
                     <button 
-                      onClick={() => { setIsPaused(false); onRestart(); }}
-                      className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                      onClick={() => setIsPaused(false)}
+                      className="flex items-center justify-center gap-3 px-8 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-orange-400 transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)]"
                     >
-                      <RotateCcw size={20} className="mb-1" /> Restart
+                      <PlayCircle size={20} /> Resume Mission
                     </button>
+                    
+                    <div className="grid grid-cols-2 gap-3">
+                      <button 
+                        onClick={() => { setIsPaused(false); onRestart(); }}
+                        className="flex flex-col items-center justify-center gap-2 p-3 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                      >
+                        <RotateCcw size={20} className="mb-1" /> Restart
+                      </button>
+
+                      <button 
+                        onClick={onBack}
+                        className="flex flex-col items-center justify-center gap-2 p-3 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                      >
+                        <Home size={20} className="mb-1" /> Menu
+                      </button>
+                    </div>
 
                     <button 
-                      onClick={onBack}
-                      className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                      onClick={() => { if(confirm("Exit game?")) window.close(); }}
+                      className="mt-1 py-1 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[9px] transition-colors"
                     >
-                      <Home size={20} className="mb-1" /> Menu
+                      Terminate Protocol
                     </button>
                   </div>
-
-                  <button 
-                    onClick={() => { if(confirm("Exit game?")) window.close(); }}
-                    className="mt-2 py-3 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[10px] transition-colors"
-                  >
-                    Terminate Protocol
-                  </button>
                 </div>
               </motion.div>
             </motion.div>
@@ -1582,29 +1591,29 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 };
 
 const GameOver = ({ onRestart, type }: { onRestart: () => void; type: 'VICTORY' | 'GAMEOVER' }) => (
-  <div className="w-full h-screen bg-black/90 flex flex-col items-center justify-center p-8 z-50">
+  <div className="w-full h-screen bg-black/90 flex flex-col items-center justify-center p-4 sm:p-8 z-50 overflow-y-auto">
     <motion.div 
       initial={{ scale: 0.5, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      className="text-center"
+      className="text-center my-auto"
     >
       {type === 'VICTORY' ? (
         <>
-          <Trophy size={120} className="text-yellow-500 mx-auto mb-6" />
-          <h2 className="text-7xl font-black text-white uppercase italic tracking-tighter mb-2">Mission Accomplished</h2>
-          <p className="text-yellow-200/60 uppercase tracking-widest mb-12">All factories neutralized. Region secured.</p>
+          <Trophy size={80} className="sm:w-32 sm:h-32 text-yellow-500 mx-auto mb-4 sm:mb-6" />
+          <h2 className="text-4xl sm:text-7xl font-black text-white uppercase italic tracking-tighter mb-1 sm:mb-2">Mission Accomplished</h2>
+          <p className="text-yellow-200/60 uppercase tracking-widest text-[10px] sm:text-base mb-6 sm:mb-12">All factories neutralized. Region secured.</p>
         </>
       ) : (
         <>
-          <Skull size={120} className="text-red-500 mx-auto mb-6" />
-          <h2 className="text-7xl font-black text-white uppercase italic tracking-tighter mb-2">Mission Failed</h2>
-          <p className="text-red-200/60 uppercase tracking-widest mb-12">Tank destroyed. Enemy factory remains operational.</p>
+          <Skull size={80} className="sm:w-32 sm:h-32 text-red-500 mx-auto mb-4 sm:mb-6" />
+          <h2 className="text-4xl sm:text-7xl font-black text-white uppercase italic tracking-tighter mb-1 sm:mb-2">Mission Failed</h2>
+          <p className="text-red-200/60 uppercase tracking-widest text-[10px] sm:text-base mb-6 sm:mb-12">Tank destroyed. Enemy factory remains operational.</p>
         </>
       )}
       
       <button 
         onClick={onRestart}
-        className="px-12 py-4 bg-white text-black font-black uppercase tracking-widest rounded-xl hover:bg-neutral-200 transition-colors"
+        className="px-10 py-4 bg-white text-black font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-neutral-200 transition-all shadow-xl active:scale-95"
       >
         Return to Base
       </button>
