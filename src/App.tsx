@@ -231,7 +231,14 @@ const MainMenu = ({ onStart, onUpgrades, onOptions, onExit }: { onStart: () => v
     </div>
 
     <div className="relative z-10 flex flex-col items-center">
-      <GameLogo size="large" />
+      <motion.div 
+        initial={{ y: -20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        className="mb-8 text-center"
+      >
+        <h1 className="text-6xl font-black text-white uppercase italic tracking-tighter">War <span className="text-orange-500">Tank</span></h1>
+        <p className="text-white/40 text-xs uppercase font-black tracking-widest mt-2">Tactical Combat Simulator</p>
+      </motion.div>
       
       <div className="grid grid-cols-2 gap-3 w-full max-w-md mt-4">
         <MenuButton icon={<Play size={18} />} label="Start" onClick={onStart} primary />
@@ -474,8 +481,9 @@ const UpgradeMenu = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades
   );
 };
 
-const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRestart, onBack }: { 
+const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, onReward, onRestart, onBack }: { 
   settings: GameSettings; 
+  setSettings: (s: GameSettings) => void;
   stage: number; 
   upgrades: PlayerUpgrades;
   onGameOver: () => void; 
@@ -1498,6 +1506,23 @@ const Game = ({ settings, stage, upgrades, onGameOver, onVictory, onReward, onRe
                 </div>
                 
                 <div className="flex flex-col gap-3">
+                  {/* Sound Control in Pause Menu */}
+                  <div className="bg-white/5 p-4 rounded-2xl border border-white/10 mb-2">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2 text-white/60">
+                        <Volume2 size={16} />
+                        <span className="text-[10px] font-black uppercase tracking-widest">Audio Level</span>
+                      </div>
+                      <span className="text-orange-500 font-black text-[10px]">{Math.round(settings.volume * 100)}%</span>
+                    </div>
+                    <input 
+                      type="range" min="0" max="1" step="0.01" 
+                      value={settings.volume} 
+                      onChange={(e) => setSettings({ ...settings, volume: parseFloat(e.target.value) })}
+                      className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                    />
+                  </div>
+
                   <button 
                     onClick={() => setIsPaused(false)}
                     className="flex items-center justify-center gap-3 px-8 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-orange-400 transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)]"
@@ -1795,6 +1820,7 @@ export default function App() {
           <motion.div key="game" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <Game 
               settings={settings} 
+              setSettings={setSettings}
               stage={stage}
               upgrades={upgrades}
               onGameOver={() => setGameState('GAMEOVER')} 
