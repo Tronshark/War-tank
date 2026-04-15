@@ -435,10 +435,10 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-3xl bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 my-auto"
+          className="w-full max-w-md bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl my-auto"
         >
           <div className="space-y-4 sm:space-y-6">
-            <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight italic">Tactical <span className="text-orange-500">Settings</span></h2>
+            <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight italic text-center">Tactical <span className="text-orange-500">Settings</span></h2>
             
             {/* Difficulty */}
             <div className="space-y-2 sm:space-y-3">
@@ -494,27 +494,6 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
-
-          <div className="space-y-4 flex flex-col justify-center">
-            <div className="flex items-center gap-2 text-orange-500">
-              <Gamepad2 size={16} />
-              <span className="text-[10px] font-black uppercase tracking-widest">Controls Layout</span>
-            </div>
-            <div className="bg-white/5 p-6 rounded-2xl border border-white/10 text-center space-y-4">
-              <div className="w-16 h-16 bg-neutral-800 rounded-full mx-auto flex items-center justify-center border border-white/10">
-                <div className="w-6 h-6 bg-orange-500 rounded-full animate-pulse" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-white font-black uppercase tracking-tighter text-sm italic">Joystick calibration</p>
-              </div>
-              <button 
-                onClick={() => setCalibrating(true)}
-                className="w-full py-3 bg-orange-500 text-white font-black uppercase tracking-widest text-[10px] rounded-xl shadow-lg hover:bg-orange-400 transition-colors"
-              >
-                Enter Calibration
-              </button>
             </div>
           </div>
         </motion.div>
@@ -577,6 +556,55 @@ const LevelSelect = ({ currentStage, onSelect, onBack }: { currentStage: number;
 );
 };
 
+const TutorialOverlay = ({ onComplete }: { onComplete: () => void }) => {
+  return (
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center"
+    >
+      <div className="max-w-md space-y-8">
+        <div className="space-y-4">
+          <h2 className="text-4xl font-black text-white uppercase italic tracking-tighter">Tactical <span className="text-orange-500">Briefing</span></h2>
+          <p className="text-white/60 uppercase tracking-widest text-xs leading-relaxed">Welcome Commander. Here are your field controls.</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-8">
+          <div className="space-y-4">
+            <div className="w-20 h-20 mx-auto bg-white/5 rounded-full border border-white/10 flex items-center justify-center relative">
+              <div className="absolute inset-0 border-2 border-orange-500/30 rounded-full animate-ping" />
+              <div className="w-8 h-8 bg-orange-500 rounded-full" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-orange-500 font-black uppercase tracking-widest text-[10px]">Left Side</p>
+              <p className="text-white font-black uppercase tracking-tighter text-sm italic">Movement</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="w-20 h-20 mx-auto bg-white/5 rounded-full border border-white/10 flex items-center justify-center relative">
+              <div className="absolute inset-0 border-2 border-orange-500/30 rounded-full animate-ping" />
+              <Crosshair className="text-orange-500" size={32} />
+            </div>
+            <div className="space-y-1">
+              <p className="text-orange-500 font-black uppercase tracking-widest text-[10px]">Right Side</p>
+              <p className="text-white font-black uppercase tracking-tighter text-sm italic">Fire</p>
+            </div>
+          </div>
+        </div>
+
+        <button 
+          onClick={onComplete}
+          className="w-full py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-[0_0_30px_rgba(249,115,22,0.3)] hover:bg-orange-400 transition-all active:scale-95"
+        >
+          Begin Mission
+        </button>
+      </div>
+    </motion.div>
+  );
+};
+
 const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onUpgrade: (type: string) => void; onBack: () => void }) => {
   const [activeTab, setActiveTab] = useState<'TANKS' | 'UPGRADES'>('TANKS');
   const currentTank = upgrades.selectedTank;
@@ -597,6 +625,7 @@ const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onU
     { id: 'armor', label: 'Armor', icon: <ShieldCheck size={18} />, cost: (stats.armor - 99) * 5, current: stats.armor },
     { id: 'autoFire', label: 'Auto Fire', icon: <Crosshair size={18} />, cost: 2000, current: stats.autoFire ? 'Enabled' : 'Disabled', purchased: stats.autoFire },
     { id: 'autoHeal', label: 'Auto Heal', icon: <ZapIcon size={18} />, cost: 3000, current: stats.autoHeal ? 'Enabled' : 'Disabled', purchased: stats.autoHeal },
+    { id: 'autoRotateBarrel', label: 'Auto Rotate', icon: <RotateCw size={18} />, cost: 4000, current: stats.autoRotateBarrel ? 'Enabled' : 'Disabled', purchased: stats.autoRotateBarrel },
   ];
 
   return (
@@ -969,7 +998,8 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
     trackColor: string,
     time: number,
     isMoving: boolean,
-    model: string = 'BASIC'
+    model: string = 'BASIC',
+    barrelRotation?: number
   ) => {
     ctx.save();
     ctx.translate(x, y);
@@ -1017,6 +1047,28 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
     ctx.fillRect(size/8, size/8, size/4, size/4);
 
     // Turret Base
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, 0, size/3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Hatch
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.arc(0, 0, size/6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore(); // Restore from body rotation
+
+    // Turret & Barrels (Independent Rotation)
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(barrelRotation ?? rotation);
+
+    // Turret Base (Redraw if needed or just draw here)
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(0, 0, size/3, 0, Math.PI * 2);
@@ -1083,24 +1135,25 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
     const newBullets: Bullet[] = [];
     const model = upgrades.selectedTank;
+    const shootRotation = p.barrelRotation ?? p.rotation;
 
     if (model === 'BASIC') {
-      newBullets.push(createBullet(p.rotation));
-      createMuzzleFlash(p.x, p.y, p.rotation);
+      newBullets.push(createBullet(shootRotation));
+      createMuzzleFlash(p.x, p.y, shootRotation);
     } else if (model === 'DUAL') {
-      newBullets.push(createBullet(p.rotation));
-      newBullets.push(createBullet(p.rotation + Math.PI));
-      createMuzzleFlash(p.x, p.y, p.rotation);
-      createMuzzleFlash(p.x, p.y, p.rotation + Math.PI);
+      newBullets.push(createBullet(shootRotation));
+      newBullets.push(createBullet(shootRotation + Math.PI));
+      createMuzzleFlash(p.x, p.y, shootRotation);
+      createMuzzleFlash(p.x, p.y, shootRotation + Math.PI);
     } else if (model === 'FOUR') {
       for (let i = 0; i < 4; i++) {
-        const angle = p.rotation + (i * Math.PI / 2);
+        const angle = shootRotation + (i * Math.PI / 2);
         newBullets.push(createBullet(angle));
         createMuzzleFlash(p.x, p.y, angle);
       }
     } else if (model === 'EIGHT') {
       for (let i = 0; i < 8; i++) {
-        const angle = p.rotation + (i * Math.PI / 4);
+        const angle = shootRotation + (i * Math.PI / 4);
         newBullets.push(createBullet(angle));
         createMuzzleFlash(p.x, p.y, angle);
       }
@@ -1197,6 +1250,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
       // --- Smooth Player Movement ---
       const p = playerRef.current;
+      const currentStats = upgrades.tankStats[upgrades.selectedTank];
       
       // Acceleration/Friction for smoothness
       const accel = 0.2 * dt;
@@ -1240,14 +1294,32 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       while (diff > Math.PI) diff -= Math.PI * 2;
       const newRotation = p.rotation + diff * 0.15 * dt;
 
-      playerRef.current = { ...p, x: newX, y: newY, rotation: newRotation };
+      // Auto-Rotate Barrel Logic
+      let barrelRotation = newRotation;
+      if (currentStats.autoRotateBarrel) {
+        let nearestEnemy: any = null;
+        let minDist = PLAYER_BULLET_RANGE;
+        
+        enemiesRef.current.forEach(e => {
+          const d = Math.sqrt((e.x - newX)**2 + (e.y - newY)**2);
+          if (d < minDist) {
+            minDist = d;
+            nearestEnemy = e;
+          }
+        });
+
+        if (nearestEnemy) {
+          barrelRotation = Math.atan2(nearestEnemy.y - newY, nearestEnemy.x - newX);
+        }
+      }
+
+      playerRef.current = { ...p, x: newX, y: newY, rotation: newRotation, barrelRotation };
 
       if (speedMag > 0.1) {
         createDust(newX, newY, newRotation);
       }
 
       // --- Auto Fire Logic ---
-      const currentStats = upgrades.tankStats[upgrades.selectedTank];
       if (currentStats.autoFire) {
         const now = Date.now();
         if (now - p.lastShot > p.cooldown) {
@@ -1268,7 +1340,8 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
             const angleToEnemy = Math.atan2(dy, dx);
             
             return barrelAngles.some(barrelAngle => {
-              let angleDiff = angleToEnemy - (p.rotation + barrelAngle);
+              const baseRotation = p.barrelRotation ?? p.rotation;
+              let angleDiff = angleToEnemy - (baseRotation + barrelAngle);
               while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
               while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
               return Math.abs(angleDiff) < 0.25;
@@ -1951,7 +2024,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       
       if (!isInvulnerable || Math.floor(Date.now() / 100) % 2 === 0) {
         const speedMag = Math.sqrt(velocity.current.x ** 2 + velocity.current.y ** 2);
-        drawTank(ctx, drawP.x, drawP.y, drawP.rotation, PLAYER_SIZE, '#f97316', '#c2410c', time, speedMag > 0.1, upgrades.selectedTank);
+        drawTank(ctx, drawP.x, drawP.y, drawP.rotation, PLAYER_SIZE, '#f97316', '#c2410c', time, speedMag > 0.1, upgrades.selectedTank, drawP.barrelRotation);
 
         // Health bar
         ctx.fillStyle = '#222';
@@ -2385,6 +2458,7 @@ const GameOver = ({ onRestart, type }: { onRestart: () => void; type: 'VICTORY' 
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>('MENU');
+  const [showTutorial, setShowTutorial] = useState(false);
   const [stage, setStage] = useState(1);
   const [maxStage, setMaxStage] = useState(1);
   const [isPortrait, setIsPortrait] = useState(false);
@@ -2405,10 +2479,10 @@ export default function App() {
     unlockedTanks: ['BASIC'],
     selectedTank: 'BASIC',
     tankStats: {
-      BASIC: { damage: 20, speed: 3, cooldown: 500, armor: 100, autoFire: false, autoHeal: false },
-      DUAL: { damage: 25, speed: 3.2, cooldown: 450, armor: 150, autoFire: false, autoHeal: false },
-      FOUR: { damage: 30, speed: 2.8, cooldown: 400, armor: 200, autoFire: false, autoHeal: false },
-      EIGHT: { damage: 35, speed: 2.5, cooldown: 350, armor: 300, autoFire: false, autoHeal: false },
+      BASIC: { damage: 20, speed: 3, cooldown: 500, armor: 100, autoFire: false, autoHeal: false, autoRotateBarrel: false },
+      DUAL: { damage: 25, speed: 3.2, cooldown: 450, armor: 150, autoFire: false, autoHeal: false, autoRotateBarrel: false },
+      FOUR: { damage: 30, speed: 2.8, cooldown: 400, armor: 200, autoFire: false, autoHeal: false, autoRotateBarrel: false },
+      EIGHT: { damage: 35, speed: 2.5, cooldown: 350, armor: 300, autoFire: false, autoHeal: false, autoRotateBarrel: false },
     },
     difficultyProgress: {
       EASY: 1,
@@ -2446,6 +2520,19 @@ export default function App() {
       }
     }
   }, []);
+
+  // Check for first-time tutorial
+  useEffect(() => {
+    const hasSeenTutorial = localStorage.getItem('war-tank-tutorial-seen');
+    if (!hasSeenTutorial) {
+      setShowTutorial(true);
+    }
+  }, []);
+
+  const completeTutorial = () => {
+    localStorage.setItem('war-tank-tutorial-seen', 'true');
+    setShowTutorial(false);
+  };
 
   // Sync stage with difficulty
   useEffect(() => {
@@ -2504,6 +2591,12 @@ export default function App() {
         cost = 3000;
         if (prev.credits >= cost && !stats.autoHeal) {
           stats.autoHeal = true;
+          next.credits -= cost;
+        }
+      } else if (type === 'autoRotateBarrel') {
+        cost = 4000;
+        if (prev.credits >= cost && !stats.autoRotateBarrel) {
+          stats.autoRotateBarrel = true;
           next.credits -= cost;
         }
       } else if (['BASIC', 'DUAL', 'FOUR', 'EIGHT'].includes(type)) {
@@ -2775,6 +2868,10 @@ export default function App() {
             </motion.div>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showTutorial && <TutorialOverlay onComplete={completeTutorial} />}
       </AnimatePresence>
     </div>
   );

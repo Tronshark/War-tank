@@ -9,6 +9,7 @@ export interface TankUpgrades {
   armor: number;
   autoFire: boolean;
   autoHeal: boolean;
+  autoRotateBarrel: boolean;
 }
 
 export interface PlayerUpgrades {
@@ -59,6 +60,7 @@ export interface Tank extends Entity {
   speed: number;
   cooldown: number;
   lastShot: number;
+  barrelRotation?: number;
   lives?: number;
   isExitingFactory?: boolean;
 }
