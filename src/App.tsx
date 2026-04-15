@@ -917,6 +917,40 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
     particlesRef.current.push(...newParticles);
   };
 
+  const createDust = (x: number, y: number, rotation: number) => {
+    if (settings.quality === 'low') return;
+    if (Math.random() > 0.5) return;
+    
+    const backX = x - Math.cos(rotation) * 20;
+    const backY = y - Math.sin(rotation) * 20;
+    
+    particlesRef.current.push({
+      x: backX + (Math.random() - 0.5) * 30,
+      y: backY + (Math.random() - 0.5) * 30,
+      vx: (Math.random() - 0.5) * 1,
+      vy: (Math.random() - 0.5) * 1,
+      life: 0.4,
+      color: terrain === 'SNOW' ? 'rgba(255,255,255,0.4)' : terrain === 'DESERT' ? 'rgba(194,178,128,0.4)' : 'rgba(100,100,100,0.2)',
+      size: Math.random() * 10 + 5,
+    });
+  };
+
+  const createMuzzleFlash = (x: number, y: number, rotation: number) => {
+    if (settings.quality === 'low') return;
+    const flashX = x + Math.cos(rotation) * 40;
+    const flashY = y + Math.sin(rotation) * 40;
+    
+    particlesRef.current.push({
+      x: flashX,
+      y: flashY,
+      vx: Math.cos(rotation) * 2,
+      vy: Math.sin(rotation) * 2,
+      life: 0.15,
+      color: '#fbbf24',
+      size: 20,
+    });
+  };
+
   const checkCollision = (x: number, y: number, radius: number) => {
     for (const obs of obstacles.current) {
       if (x + radius > obs.x && x - radius < obs.x + obs.w &&
@@ -925,6 +959,105 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       }
     }
     return null;
+  };
+
+  const drawTank = (
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    rotation: number,
+    size: number,
+    color: string,
+    trackColor: string,
+    time: number,
+    isMoving: boolean,
+    model: string = 'BASIC'
+  ) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+
+    // Treads (Tracks)
+    const trackW = size * 0.25;
+    const trackL = size * 1.1;
+    ctx.fillStyle = '#1a1a1a';
+    
+    // Left Track
+    ctx.fillRect(-trackL/2, -size*0.45, trackL, trackW);
+    // Right Track
+    ctx.fillRect(-trackL/2, size*0.45 - trackW, trackL, trackW);
+
+    // Moving Chain Wheels / Segments
+    if (isMoving) {
+      const offset = (time * 0.2) % 10;
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 2;
+      for (let i = -trackL/2; i < trackL/2; i += 10) {
+        const pos = i + offset;
+        if (pos > trackL/2) continue;
+        // Left
+        ctx.beginPath();
+        ctx.moveTo(pos, -size*0.45);
+        ctx.lineTo(pos, -size*0.45 + trackW);
+        ctx.stroke();
+        // Right
+        ctx.beginPath();
+        ctx.moveTo(pos, size*0.45 - trackW);
+        ctx.lineTo(pos, size*0.45);
+        ctx.stroke();
+      }
+    }
+
+    // Main Body
+    ctx.fillStyle = color;
+    // Base
+    ctx.fillRect(-size/2, -size/3, size, size/1.5);
+    
+    // Camo Pattern (Simple)
+    ctx.fillStyle = 'rgba(0,0,0,0.1)';
+    ctx.fillRect(-size/4, -size/4, size/2, size/2);
+    ctx.fillRect(size/8, size/8, size/4, size/4);
+
+    // Turret Base
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, 0, size/3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Hatch
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.arc(0, 0, size/6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Barrels
+    ctx.fillStyle = color;
+    const drawBarrel = (angle: number) => {
+      ctx.save();
+      ctx.rotate(angle);
+      // Barrel Tube
+      ctx.fillRect(0, -size*0.1, size*0.8, size*0.2);
+      // Muzzle Brake
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(size*0.7, -size*0.12, size*0.15, size*0.24);
+      ctx.restore();
+    };
+
+    if (model === 'BASIC') {
+      drawBarrel(0);
+    } else if (model === 'DUAL') {
+      drawBarrel(0);
+      drawBarrel(Math.PI);
+    } else if (model === 'FOUR') {
+      for (let i = 0; i < 4; i++) drawBarrel(i * Math.PI / 2);
+    } else if (model === 'EIGHT') {
+      for (let i = 0; i < 8; i++) drawBarrel(i * Math.PI / 4);
+    }
+
+    ctx.restore();
   };
 
   const handleShoot = useCallback(() => {
@@ -955,16 +1088,23 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
     if (model === 'BASIC') {
       newBullets.push(createBullet(p.rotation));
+      createMuzzleFlash(p.x, p.y, p.rotation);
     } else if (model === 'DUAL') {
       newBullets.push(createBullet(p.rotation));
       newBullets.push(createBullet(p.rotation + Math.PI));
+      createMuzzleFlash(p.x, p.y, p.rotation);
+      createMuzzleFlash(p.x, p.y, p.rotation + Math.PI);
     } else if (model === 'FOUR') {
       for (let i = 0; i < 4; i++) {
-        newBullets.push(createBullet(p.rotation + (i * Math.PI / 2)));
+        const angle = p.rotation + (i * Math.PI / 2);
+        newBullets.push(createBullet(angle));
+        createMuzzleFlash(p.x, p.y, angle);
       }
     } else if (model === 'EIGHT') {
       for (let i = 0; i < 8; i++) {
-        newBullets.push(createBullet(p.rotation + (i * Math.PI / 4)));
+        const angle = p.rotation + (i * Math.PI / 4);
+        newBullets.push(createBullet(angle));
+        createMuzzleFlash(p.x, p.y, angle);
       }
     }
 
@@ -1103,6 +1243,10 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       const newRotation = p.rotation + diff * 0.15 * dt;
 
       playerRef.current = { ...p, x: newX, y: newY, rotation: newRotation };
+
+      if (speedMag > 0.1) {
+        createDust(newX, newY, newRotation);
+      }
 
       // --- Auto Fire Logic ---
       const currentStats = upgrades.tankStats[upgrades.selectedTank];
@@ -1356,6 +1500,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
             const moveY = Math.sin(targetRotation) * e.speed * dt;
             if (!checkCollision(nx + moveX, ny, 20)) nx += moveX;
             if (!checkCollision(nx, ny + moveY, 20)) ny += moveY;
+            createDust(nx, ny, nRotation);
           }
 
           // 2. Shooting
@@ -1377,6 +1522,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
               distanceTraveled: 0,
             };
             bulletsRef.current.push(bullet);
+            createMuzzleFlash(nx, ny, finalRotation);
             nLastShot = now;
             nRotation = finalRotation;
           }
@@ -1787,14 +1933,8 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
       // Draw Enemies
       enemiesRef.current.forEach(e => {
-        ctx.save();
-        ctx.translate(e.x, e.y);
-        ctx.rotate(e.rotation);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(-ENEMY_SIZE/2, -ENEMY_SIZE*0.75/2, ENEMY_SIZE, ENEMY_SIZE*0.75);
-        ctx.fillStyle = '#991b1b';
-        ctx.fillRect(0, -ENEMY_SIZE*0.25/2, ENEMY_SIZE*0.75, ENEMY_SIZE*0.25);
-        ctx.restore();
+        drawTank(ctx, e.x, e.y, e.rotation, ENEMY_SIZE, '#ef4444', '#991b1b', time, e.speed > 0.1);
+        
         // Health bar
         ctx.fillStyle = '#222';
         ctx.fillRect(e.x - ENEMY_SIZE/2, e.y - ENEMY_SIZE, ENEMY_SIZE, 4);
@@ -1807,37 +1947,9 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       const isInvulnerable = Date.now() < invulnerableUntil.current;
       
       if (!isInvulnerable || Math.floor(Date.now() / 100) % 2 === 0) {
-        ctx.save();
-        ctx.translate(drawP.x, drawP.y);
-        ctx.rotate(drawP.rotation);
-        
-        // Body
-        ctx.fillStyle = '#f97316';
-        ctx.fillRect(-PLAYER_SIZE/2, -PLAYER_SIZE*0.75/2, PLAYER_SIZE, PLAYER_SIZE*0.75);
-        
-        // Barrels
-        ctx.fillStyle = '#c2410c';
-        const model = upgrades.selectedTank;
-        
-        const drawBarrel = (angle: number) => {
-          ctx.save();
-          ctx.rotate(angle);
-          ctx.fillRect(0, -PLAYER_SIZE*0.25/2, PLAYER_SIZE*0.75, PLAYER_SIZE*0.25);
-          ctx.restore();
-        };
+        const speedMag = Math.sqrt(velocity.current.x ** 2 + velocity.current.y ** 2);
+        drawTank(ctx, drawP.x, drawP.y, drawP.rotation, PLAYER_SIZE, '#f97316', '#c2410c', time, speedMag > 0.1, upgrades.selectedTank);
 
-        if (model === 'BASIC') {
-          drawBarrel(0);
-        } else if (model === 'DUAL') {
-          drawBarrel(0);
-          drawBarrel(Math.PI);
-        } else if (model === 'FOUR') {
-          for (let i = 0; i < 4; i++) drawBarrel(i * Math.PI / 2);
-        } else if (model === 'EIGHT') {
-          for (let i = 0; i < 8; i++) drawBarrel(i * Math.PI / 4);
-        }
-        
-        ctx.restore();
         // Health bar
         ctx.fillStyle = '#222';
         ctx.fillRect(drawP.x - PLAYER_SIZE/2, drawP.y - PLAYER_SIZE*1.2, PLAYER_SIZE, 4);
