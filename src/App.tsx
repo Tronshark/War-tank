@@ -57,118 +57,7 @@ const ENEMY_BULLET_RANGE = 300;
 
 // --- Components ---
 
-const Joystick = ({ 
-  settings, 
-  onMove 
-}: { 
-  settings: GameSettings; 
-  onMove: (dir: Point) => void 
-}) => {
-  const [active, setActive] = useState(false);
-  const [pos, setPos] = useState<Point>({ x: 0, y: 0 });
-  const containerRef = useRef<HTMLDivElement>(null);
-  const touchId = useRef<number | null>(null);
-
-  const handleStart = (e: React.TouchEvent | React.MouseEvent) => {
-    if ('touches' in e) {
-      const touch = e.touches[0];
-      touchId.current = touch.identifier;
-    }
-    setActive(true);
-    updatePos(e);
-  };
-
-  const handleMove = useCallback((e: TouchEvent | MouseEvent) => {
-    if (!active) return;
-    updatePos(e);
-  }, [active]);
-
-  const handleEnd = useCallback((e: TouchEvent | MouseEvent) => {
-    if ('touches' in e) {
-      // Check if the touch that started the joystick is still active
-      const stillActive = Array.from(e.touches).some(t => t.identifier === touchId.current);
-      if (stillActive) return;
-    }
-    setActive(false);
-    touchId.current = null;
-    setPos({ x: 0, y: 0 });
-    onMove({ x: 0, y: 0 });
-  }, [onMove]);
-
-  const updatePos = (e: any) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    
-    let clientX = 0;
-    let clientY = 0;
-
-    if (e.touches) {
-      // Find the specific touch that started the joystick
-      const touch = Array.from(e.touches as TouchList).find(t => t.identifier === touchId.current) || e.touches[0];
-      clientX = touch.clientX;
-      clientY = touch.clientY;
-    } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
-    }
-
-    let dx = clientX - centerX;
-    let dy = clientY - centerY;
-    
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    const maxRadius = settings.joystickSize / 2;
-    
-    if (distance > maxRadius) {
-      dx = (dx / distance) * maxRadius;
-      dy = (dy / distance) * maxRadius;
-    }
-
-    setPos({ x: dx, y: dy });
-    onMove({ x: dx / maxRadius, y: dy / maxRadius });
-  };
-
-  useEffect(() => {
-    if (active) {
-      window.addEventListener('mousemove', handleMove);
-      window.addEventListener('mouseup', handleEnd);
-      window.addEventListener('touchmove', handleMove);
-      window.addEventListener('touchend', handleEnd);
-    }
-    return () => {
-      window.removeEventListener('mousemove', handleMove);
-      window.removeEventListener('mouseup', handleEnd);
-      window.removeEventListener('touchmove', handleMove);
-      window.removeEventListener('touchend', handleEnd);
-    };
-  }, [active, handleMove, handleEnd]);
-
-  return (
-    <div 
-      ref={containerRef}
-      className="absolute touch-none select-none z-40"
-      style={{ 
-        left: `${settings.joystickPosition.x}%`,
-        top: `${settings.joystickPosition.y}%`,
-        width: settings.joystickSize,
-        height: settings.joystickSize,
-        opacity: settings.joystickOpacity,
-        transform: 'translate(-50%, -50%)',
-      }}
-      onMouseDown={handleStart}
-      onTouchStart={handleStart}
-    >
-      <div className="w-full h-full rounded-full bg-white/10 border-2 border-white/20 flex items-center justify-center relative">
-        <motion.div 
-          className="w-1/2 h-1/2 rounded-full bg-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.5)]"
-          animate={{ x: pos.x, y: pos.y }}
-          transition={{ type: 'spring', damping: 15, stiffness: 200 }}
-        />
-      </div>
-    </div>
-  );
-};
+const Joystick = () => null;
 
 const GameLogo = ({ size = 'large' }: { size?: 'small' | 'large' }) => (
   <motion.div 
@@ -271,6 +160,117 @@ const MenuButton = ({ icon, label, onClick, primary = false }: { icon: any; labe
   </motion.button>
 );
 
+const FloatingControls = ({ settings, onMove, onFireChange }: { 
+  settings: GameSettings; 
+  onMove: (dir: Point) => void;
+  onFireChange: (firing: boolean) => void;
+}) => {
+  const [joystick, setJoystick] = useState<{ active: boolean; base: Point; knob: Point } | null>(null);
+  const [isFiring, setIsFiring] = useState(false);
+  const joystickTouchId = useRef<number | null>(null);
+  const fireTouchId = useRef<number | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const isLeft = touch.clientX < window.innerWidth / 2;
+
+      if (isLeft && joystickTouchId.current === null) {
+        joystickTouchId.current = touch.identifier;
+        setJoystick({
+          active: true,
+          base: { x: touch.clientX, y: touch.clientY },
+          knob: { x: 0, y: 0 }
+        });
+      } else if (!isLeft && fireTouchId.current === null) {
+        fireTouchId.current = touch.identifier;
+        setIsFiring(true);
+        onFireChange(true);
+      }
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      if (touch.identifier === joystickTouchId.current && joystick) {
+        let dx = touch.clientX - joystick.base.x;
+        let dy = touch.clientY - joystick.base.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const maxRadius = settings.joystickSize / 2;
+        
+        if (dist > maxRadius) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+        
+        setJoystick(prev => prev ? { ...prev, knob: { x: dx, y: dy } } : null);
+        onMove({ x: dx / maxRadius, y: dy / maxRadius });
+      }
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      if (touch.identifier === joystickTouchId.current) {
+        joystickTouchId.current = null;
+        setJoystick(null);
+        onMove({ x: 0, y: 0 });
+      } else if (touch.identifier === fireTouchId.current) {
+        fireTouchId.current = null;
+        setIsFiring(false);
+        onFireChange(false);
+      }
+    }
+  };
+
+  return (
+    <div 
+      className="absolute inset-0 z-40 touch-none select-none"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+    >
+      {/* Visual Joystick */}
+      {joystick && (
+        <div 
+          className="absolute rounded-full border-2 border-white/10 bg-white/5 pointer-events-none"
+          style={{
+            width: settings.joystickSize,
+            height: settings.joystickSize,
+            left: joystick.base.x,
+            top: joystick.base.y,
+            transform: 'translate(-50%, -50%)',
+            opacity: settings.joystickOpacity
+          }}
+        >
+          <div 
+            className="absolute rounded-full bg-orange-500 shadow-[0_0_20px_rgba(249,115,22,0.5)]"
+            style={{
+              width: settings.joystickSize * 0.4,
+              height: settings.joystickSize * 0.4,
+              left: '50%',
+              top: '50%',
+              transform: `translate(calc(-50% + ${joystick.knob.x}px), calc(-50% + ${joystick.knob.y}px))`
+            }}
+          />
+        </div>
+      )}
+
+      {/* Fire Indicator */}
+      {isFiring && (
+        <div 
+          className="absolute right-0 inset-y-0 w-1/2 bg-orange-500/5 pointer-events-none flex items-center justify-center"
+        >
+          <Crosshair size={settings.fireButtonSize} className="text-orange-500/20 animate-pulse" />
+        </div>
+      )}
+    </div>
+  );
+};
+
 const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings; setSettings: (s: GameSettings) => void; onBack: () => void }) => {
   const [calibrating, setCalibrating] = useState(false);
   const [activeElement, setActiveElement] = useState<'joystick' | 'fire' | null>(null);
@@ -304,14 +304,6 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
       } else {
         setSettings({ ...settings, fireButtonSize: newSize });
       }
-    } else if (pointers.current.size === 1) {
-      const x = (e.clientX / window.innerWidth) * 100;
-      const y = (e.clientY / window.innerHeight) * 100;
-      if (activeElement === 'joystick') {
-        setSettings({ ...settings, joystickPosition: { x, y } });
-      } else {
-        setSettings({ ...settings, fireButtonPosition: { x, y } });
-      }
     }
   };
 
@@ -337,16 +329,23 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
 
       {calibrating ? (
         <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm" onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp}>
+          {/* Middle Divider */}
+          <div className="absolute inset-y-0 left-1/2 w-[1px] bg-white/10 z-0" />
+          
+          {/* Zone Labels */}
+          <div className="absolute top-1/2 left-1/4 -translate-y-1/2 text-white/5 font-black text-6xl uppercase tracking-tighter select-none pointer-events-none">Movement</div>
+          <div className="absolute top-1/2 left-3/4 -translate-y-1/2 text-white/5 font-black text-6xl uppercase tracking-tighter select-none pointer-events-none">Fire</div>
+
           {/* Top Middle Menu */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3">
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 z-[110]">
             <div className="bg-neutral-900/95 p-2 px-4 rounded-2xl border border-white/10 shadow-2xl flex items-center gap-4">
               <button 
                 onClick={(e) => { 
                   e.stopPropagation();
                   setSettings({ 
                     ...settings, 
-                    joystickPosition: { x: 50, y: 50 }, joystickSize: 150, joystickOpacity: 0.7,
-                    fireButtonPosition: { x: 85, y: 80 }, fireButtonSize: 100, fireButtonOpacity: 0.7
+                    joystickSize: 150, joystickOpacity: 0.7,
+                    fireButtonSize: 100, fireButtonOpacity: 0.7
                   });
                   setActiveElement(null);
                 }}
@@ -373,7 +372,7 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
                 >
                   <div className="flex justify-between items-center">
                     <span className="text-[7px] text-white/40 uppercase font-black tracking-widest">
-                      {activeElement === 'joystick' ? 'Joystick' : 'Fire Button'} Opacity
+                      {activeElement === 'joystick' ? 'Joystick' : 'Fire'} Opacity
                     </span>
                     <span className="text-[7px] text-orange-500 font-black">
                       {Math.round((activeElement === 'joystick' ? settings.joystickOpacity : settings.fireButtonOpacity) * 100)}%
@@ -395,43 +394,41 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
             </AnimatePresence>
           </div>
 
-          {/* Calibration Elements */}
+          {/* Calibration Elements (Preview Mode) */}
           <div 
-            className={`absolute border-2 rounded-full flex items-center justify-center cursor-move transition-all ${activeElement === 'joystick' ? 'border-orange-500 bg-orange-500/20 scale-105 shadow-[0_0_20px_rgba(249,115,22,0.3)]' : 'border-white/10 bg-white/5'}`}
+            className={`absolute border-2 rounded-full flex items-center justify-center transition-all ${activeElement === 'joystick' ? 'border-orange-500 bg-orange-500/20 scale-105 shadow-[0_0_20px_rgba(249,115,22,0.3)]' : 'border-white/10 bg-white/5'}`}
             style={{ 
               width: settings.joystickSize, 
               height: settings.joystickSize,
-              left: `${settings.joystickPosition.x}%`,
-              top: `${settings.joystickPosition.y}%`,
+              left: '25%',
+              top: '50%',
               transform: 'translate(-50%, -50%)',
               opacity: settings.joystickOpacity,
               touchAction: 'none',
-              zIndex: activeElement === 'joystick' ? 10 : 1
             }}
             onPointerDown={(e) => { setActiveElement('joystick'); handlePointerDown(e); }}
             onPointerMove={handlePointerMove}
           >
             <div className="w-1/3 h-1/3 bg-orange-500/50 rounded-full" />
-            <span className={`absolute -top-6 text-[8px] font-black uppercase tracking-widest transition-colors ${activeElement === 'joystick' ? 'text-orange-500' : 'text-white'}`}>Joystick</span>
+            <span className={`absolute -top-6 text-[8px] font-black uppercase tracking-widest transition-colors ${activeElement === 'joystick' ? 'text-orange-500' : 'text-white'}`}>Joystick Size</span>
           </div>
 
           <div 
-            className={`absolute border-2 rounded-full flex items-center justify-center cursor-move transition-all ${activeElement === 'fire' ? 'border-orange-500 bg-orange-500/20 scale-105 shadow-[0_0_20px_rgba(249,115,22,0.3)]' : 'border-white/10 bg-white/5'}`}
+            className={`absolute border-2 rounded-full flex items-center justify-center transition-all ${activeElement === 'fire' ? 'border-orange-500 bg-orange-500/20 scale-105 shadow-[0_0_20px_rgba(249,115,22,0.3)]' : 'border-white/10 bg-white/5'}`}
             style={{ 
               width: settings.fireButtonSize, 
               height: settings.fireButtonSize,
-              left: `${settings.fireButtonPosition.x}%`,
-              top: `${settings.fireButtonPosition.y}%`,
+              left: '75%',
+              top: '50%',
               transform: 'translate(-50%, -50%)',
               opacity: settings.fireButtonOpacity,
               touchAction: 'none',
-              zIndex: activeElement === 'fire' ? 10 : 1
             }}
             onPointerDown={(e) => { setActiveElement('fire'); handlePointerDown(e); }}
             onPointerMove={handlePointerMove}
           >
             <Crosshair size={settings.fireButtonSize * 0.4} className={`transition-colors ${activeElement === 'fire' ? 'text-orange-500' : 'text-orange-500/50'}`} />
-            <span className={`absolute -top-6 text-[8px] font-black uppercase tracking-widest transition-colors ${activeElement === 'fire' ? 'text-orange-500' : 'text-white'}`}>Fire Button</span>
+            <span className={`absolute -top-6 text-[8px] font-black uppercase tracking-widest transition-colors ${activeElement === 'fire' ? 'text-orange-500' : 'text-white'}`}>Fire Indicator</span>
           </div>
         </div>
       ) : (
@@ -736,6 +733,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
+  const isFiring = useRef(false);
   
   // Viewport dimensions (the visible area)
   const [viewportSize, setViewportSize] = useState({ width: window.innerWidth, height: window.innerHeight - 60 });
@@ -1288,6 +1286,11 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         if (Date.now() - lastHitTimeRef.current > 5000) {
           playerRef.current.health = Math.min(playerRef.current.maxHealth, playerRef.current.health + 0.1 * dt);
         }
+      }
+
+      // --- Continuous Fire Logic ---
+      if (isFiring.current) {
+        handleShoot();
       }
 
       // --- Flight & Air Drop Logic ---
@@ -2338,28 +2341,11 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
         {/* Controls - Only on Touch Devices */}
         {isTouchDevice && (
-          <>
-            <Joystick 
-              settings={settings} 
-              onMove={(dir) => { joystickDir.current = dir; }} 
-            />
-
-            <button 
-              onMouseDown={(e) => { e.preventDefault(); handleShoot(); }}
-              onTouchStart={(e) => { e.preventDefault(); handleShoot(); }}
-              className="absolute rounded-full flex items-center justify-center border-4 border-white/20 shadow-2xl active:scale-90 transition-all group z-40 bg-orange-500/80 hover:bg-orange-500"
-              style={{ 
-                width: settings.fireButtonSize,
-                height: settings.fireButtonSize,
-                left: `${settings.fireButtonPosition.x}%`,
-                top: `${settings.fireButtonPosition.y}%`,
-                transform: 'translate(-50%, -50%)',
-                opacity: settings.fireButtonOpacity 
-              }}
-            >
-              <Crosshair size={settings.fireButtonSize * 0.4} className="text-white group-active:rotate-45 transition-transform" />
-            </button>
-          </>
+          <FloatingControls 
+            settings={settings}
+            onMove={(dir) => { joystickDir.current = dir; }}
+            onFireChange={(firing) => { isFiring.current = firing; }}
+          />
         )}
       </div>
     </div>
