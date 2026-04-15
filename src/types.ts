@@ -2,15 +2,24 @@ export type GameState = 'MENU' | 'OPTIONS' | 'PLAYING' | 'GAMEOVER' | 'VICTORY' 
 
 export type TankModel = 'BASIC' | 'DUAL' | 'FOUR' | 'EIGHT';
 
-export interface PlayerUpgrades {
+export interface TankUpgrades {
   damage: number;
   speed: number;
   cooldown: number;
   armor: number;
+  autoFire: boolean;
+  autoHeal: boolean;
+}
+
+export interface PlayerUpgrades {
   credits: number;
   unlockedTanks: TankModel[];
   selectedTank: TankModel;
+  tankStats: Record<TankModel, TankUpgrades>;
+  difficultyProgress: Record<Difficulty, number>;
 }
+
+export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
 
 export interface GameSettings {
   volume: number;
@@ -18,6 +27,10 @@ export interface GameSettings {
   joystickSize: number;
   joystickOpacity: number;
   joystickPosition: { x: number; y: number };
+  fireButtonSize: number;
+  fireButtonOpacity: number;
+  fireButtonPosition: { x: number; y: number };
+  difficulty: Difficulty;
 }
 
 export interface Point {
@@ -47,6 +60,7 @@ export interface Tank extends Entity {
   cooldown: number;
   lastShot: number;
   lives?: number;
+  isExitingFactory?: boolean;
 }
 
 export type TerrainType = 'GRASSLAND' | 'DESERT' | 'SNOW' | 'HILLS';
@@ -65,4 +79,24 @@ export interface Obstacle {
 export interface Factory extends Entity {
   productionTimer: number;
   productionInterval: number;
+}
+
+export interface PowerUp {
+  id: string;
+  x: number;
+  y: number;
+  type: 'HEALTH' | 'COIN' | 'AIRDROP';
+  value: number;
+}
+
+export interface Flight {
+  id: string;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  speed: number;
+  rotation: number;
+  dropped: boolean;
+  dropPoint: Point;
 }
