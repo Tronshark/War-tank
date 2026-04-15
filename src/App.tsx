@@ -31,7 +31,8 @@ import {
   Target,
   MoveHorizontal,
   Plus,
-  Compass
+  Compass,
+  Smartphone
 } from 'lucide-react';
 import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle, TankModel, PowerUp, Flight } from './types';
 import { soundManager } from './services/soundService';
@@ -232,42 +233,7 @@ const FloatingControls = ({ settings, onMove, onFireChange }: {
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
-    >
-      {/* Visual Joystick */}
-      {joystick && (
-        <div 
-          className="absolute rounded-full border-2 border-white/10 bg-white/5 pointer-events-none"
-          style={{
-            width: settings.joystickSize,
-            height: settings.joystickSize,
-            left: joystick.base.x,
-            top: joystick.base.y,
-            transform: 'translate(-50%, -50%)',
-            opacity: settings.joystickOpacity
-          }}
-        >
-          <div 
-            className="absolute rounded-full bg-orange-500 shadow-[0_0_20px_rgba(249,115,22,0.5)]"
-            style={{
-              width: settings.joystickSize * 0.4,
-              height: settings.joystickSize * 0.4,
-              left: '50%',
-              top: '50%',
-              transform: `translate(calc(-50% + ${joystick.knob.x}px), calc(-50% + ${joystick.knob.y}px))`
-            }}
-          />
-        </div>
-      )}
-
-      {/* Fire Indicator */}
-      {isFiring && (
-        <div 
-          className="absolute right-0 inset-y-0 w-1/2 bg-orange-500/5 pointer-events-none flex items-center justify-center"
-        >
-          <Crosshair size={settings.fireButtonSize} className="text-orange-500/20 animate-pulse" />
-        </div>
-      )}
-    </div>
+    />
   );
 };
 
@@ -435,64 +401,92 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl my-auto"
+          className="w-full max-w-2xl bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl my-auto"
         >
-          <div className="space-y-4 sm:space-y-6">
+          <div className="space-y-6">
             <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight italic text-center">Tactical <span className="text-orange-500">Settings</span></h2>
             
-            {/* Difficulty */}
-            <div className="space-y-2 sm:space-y-3">
-              <div className="flex items-center gap-2 text-orange-500">
-                <Trophy size={16} />
-                <span className="text-[10px] font-black uppercase tracking-widest">Difficulty Level</span>
-              </div>
-              <div className="flex gap-2">
-                {(['EASY', 'MEDIUM', 'HARD'] as const).map((d) => (
-                  <button
-                    key={d}
-                    onClick={() => setSettings({ ...settings, difficulty: d })}
-                    className={`flex-1 py-2 rounded-md font-black uppercase text-[10px] tracking-widest transition-all ${
-                      settings.difficulty === d ? 'bg-orange-500 text-white' : 'bg-neutral-800 text-white/40 hover:bg-neutral-700'
-                    }`}
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+              {/* Left Column: Gameplay & Visuals */}
+              <div className="space-y-6">
+                {/* Difficulty */}
+                <div className="space-y-2 sm:space-y-3">
+                  <div className="flex items-center gap-2 text-orange-500">
+                    <Trophy size={16} />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Difficulty Level</span>
+                  </div>
+                  <div className="flex gap-2">
+                    {(['EASY', 'MEDIUM', 'HARD'] as const).map((d) => (
+                      <button
+                        key={d}
+                        onClick={() => setSettings({ ...settings, difficulty: d })}
+                        className={`flex-1 py-2 rounded-md font-black uppercase text-[10px] tracking-widest transition-all ${
+                          settings.difficulty === d ? 'bg-orange-500 text-white' : 'bg-neutral-800 text-white/40 hover:bg-neutral-700'
+                        }`}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-            {/* Volume */}
-            <div className="space-y-2 sm:space-y-3">
-              <div className="flex items-center gap-2 text-orange-500">
-                <Volume2 size={16} />
-                <span className="text-[10px] font-black uppercase tracking-widest">Audio Volume</span>
+                {/* Quality */}
+                <div className="space-y-2 sm:space-y-3">
+                  <div className="flex items-center gap-2 text-orange-500">
+                    <Monitor size={16} />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Visual Quality</span>
+                  </div>
+                  <div className="flex gap-2">
+                    {(['low', 'medium', 'high'] as const).map((q) => (
+                      <button
+                        key={q}
+                        onClick={() => setSettings({ ...settings, quality: q })}
+                        className={`flex-1 py-1.5 rounded-md font-black uppercase text-[10px] tracking-widest transition-all ${
+                          settings.quality === q ? 'bg-orange-500 text-white' : 'bg-neutral-800 text-white/40 hover:bg-neutral-700'
+                        }`}
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <input 
-                type="range" min="0" max="1" step="0.1" 
-                value={settings.volume} 
-                onChange={(e) => setSettings({ ...settings, volume: parseFloat(e.target.value) })}
-                className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
-              />
-            </div>
 
-            {/* Quality */}
-            <div className="space-y-2 sm:space-y-3">
-              <div className="flex items-center gap-2 text-orange-500">
-                <Monitor size={16} />
-                <span className="text-[10px] font-black uppercase tracking-widest">Visual Quality</span>
-              </div>
-              <div className="flex gap-2">
-                {(['low', 'medium', 'high'] as const).map((q) => (
-                  <button
-                    key={q}
-                    onClick={() => setSettings({ ...settings, quality: q })}
-                    className={`flex-1 py-1.5 rounded-md font-black uppercase text-[10px] tracking-widest transition-all ${
-                      settings.quality === q ? 'bg-orange-500 text-white' : 'bg-neutral-800 text-white/40 hover:bg-neutral-700'
-                    }`}
-                  >
-                    {q}
-                  </button>
-                ))}
+              {/* Right Column: Feedback & Audio */}
+              <div className="space-y-6">
+                {/* Volume */}
+                <div className="space-y-2 sm:space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-orange-500">
+                      <Volume2 size={16} />
+                      <span className="text-[10px] font-black uppercase tracking-widest">Audio Volume</span>
+                    </div>
+                    <span className="text-orange-500 font-black text-[10px]">{Math.round(settings.volume * 100)}%</span>
+                  </div>
+                  <input 
+                    type="range" min="0" max="1" step="0.1" 
+                    value={settings.volume} 
+                    onChange={(e) => setSettings({ ...settings, volume: parseFloat(e.target.value) })}
+                    className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                  />
+                </div>
+
+                {/* Haptic Feedback */}
+                <div className="space-y-2 sm:space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-orange-500">
+                      <Smartphone size={16} />
+                      <span className="text-[10px] font-black uppercase tracking-widest">Haptic Feedback</span>
+                    </div>
+                    <span className="text-orange-500 font-black text-[10px]">{Math.round(settings.hapticIntensity * 100)}%</span>
+                  </div>
+                  <input 
+                    type="range" min="0" max="1" step="0.1" 
+                    value={settings.hapticIntensity} 
+                    onChange={(e) => setSettings({ ...settings, hapticIntensity: parseFloat(e.target.value) })}
+                    className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -830,6 +824,16 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   const flightRef = useRef<Flight | null>(null);
   const lastHitTimeRef = useRef<number>(0);
   const nextFlightTimeRef = useRef<number>(Date.now() + 30000); // First flight after 30s
+
+  const triggerHaptic = useCallback((duration: number) => {
+    if (settings.hapticIntensity > 0 && navigator.vibrate) {
+      // Scale duration by intensity (simple approach)
+      const scaledDuration = duration * settings.hapticIntensity;
+      if (scaledDuration > 0) {
+        navigator.vibrate(scaledDuration);
+      }
+    }
+  }, [settings.hapticIntensity]);
   
   // Sync upgrades to player ref
   useEffect(() => {
@@ -1161,7 +1165,8 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
     bulletsRef.current.push(...newBullets);
     playerRef.current.lastShot = now;
-  }, [isPaused, upgrades.selectedTank, upgrades.tankStats]);
+    triggerHaptic(20); // Short haptic for firing
+  }, [isPaused, upgrades.selectedTank, upgrades.tankStats, triggerHaptic]);
 
   // Input Handling (Keyboard & Mouse)
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -1173,12 +1178,25 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      keysPressed.current[e.key.toLowerCase()] = true;
+      const key = e.key.toLowerCase();
+      keysPressed.current[key] = true;
+      if (e.code === 'Numpad0') keysPressed.current['numpad0'] = true;
+
+      if (key === 'escape') {
+        setIsPaused(prev => !prev);
+      }
+
       updateJoystickFromKeys();
+      updateFiringFromKeys();
     };
+
     const handleKeyUp = (e: KeyboardEvent) => {
-      keysPressed.current[e.key.toLowerCase()] = false;
+      const key = e.key.toLowerCase();
+      keysPressed.current[key] = false;
+      if (e.code === 'Numpad0') keysPressed.current['numpad0'] = false;
+
       updateJoystickFromKeys();
+      updateFiringFromKeys();
     };
 
     const updateJoystickFromKeys = () => {
@@ -1200,13 +1218,21 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       joystickDir.current = { x: dx, y: dy };
     };
 
+    const updateFiringFromKeys = () => {
+      isFiring.current = !!(
+        keysPressed.current[' '] || 
+        keysPressed.current['control'] || 
+        keysPressed.current['numpad0']
+      );
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, []);
+  }, [setIsPaused]);
 
   useEffect(() => {
     const handleMouseDown = (e: MouseEvent) => {
@@ -1711,6 +1737,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
               pHealth -= BULLET_DAMAGE;
               lastHitTimeRef.current = Date.now();
               createExplosion(b.x, b.y, '#22c55e');
+              triggerHaptic(100); // Stronger haptic for being hit
             }
             return false;
           }
@@ -1896,6 +1923,16 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         const healthPct = obs.health / obs.maxHealth;
         ctx.save();
 
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        if (obs.type === 'BUILDING') {
+          ctx.fillRect(obs.x + 5, obs.y + 5, obs.w, obs.h);
+        } else {
+          ctx.beginPath();
+          ctx.ellipse(obs.x + obs.w/2 + 5, obs.y + obs.h - 5, obs.w/2, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         if (obs.type === 'BUILDING') {
           // Crooked effect for damaged buildings
           if (healthPct < 0.4) {
@@ -1904,23 +1941,93 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
             ctx.translate(-(obs.x + obs.w/2), -(obs.y + obs.h/2));
           }
 
-          // Darker color as it gets destroyed
+          // Main Body
           const colorVal = Math.floor(68 * Math.max(0.4, healthPct));
           ctx.fillStyle = `rgb(${colorVal}, ${colorVal}, ${colorVal})`;
           ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-          ctx.strokeStyle = '#222';
-          ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
           
-          // Windows
-          ctx.fillStyle = healthPct < 0.3 ? '#111' : '#666';
-          for (let wx = 10; wx < obs.w - 10; wx += 20) {
-            for (let wy = 10; wy < obs.h - 10; wy += 20) {
-              // Windows "break" as health drops
-              const seed = (wx * 13 + wy * 7 + obs.x) % 100;
-              if (healthPct * 100 > seed) {
-                ctx.fillRect(obs.x + wx, obs.y + wy, 10, 10);
+          // Texture (Bricks/Panels)
+          if (settings.quality !== 'low') {
+            ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+            ctx.lineWidth = 1;
+            for (let by = obs.y + 5; by < obs.y + obs.h; by += 12) {
+              ctx.beginPath();
+              ctx.moveTo(obs.x, by);
+              ctx.lineTo(obs.x + obs.w, by);
+              ctx.stroke();
+              // Vertical lines for bricks
+              for (let bx = obs.x + (by % 24 === 0 ? 10 : 20); bx < obs.x + obs.w; bx += 20) {
+                ctx.beginPath();
+                ctx.moveTo(bx, by);
+                ctx.lineTo(bx, by + 12);
+                ctx.stroke();
               }
             }
+          }
+
+          ctx.strokeStyle = '#222';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+          
+          // Roof
+          ctx.fillStyle = `rgb(${colorVal - 30}, ${colorVal - 30}, ${colorVal - 30})`;
+          ctx.beginPath();
+          ctx.moveTo(obs.x - 8, obs.y + 5);
+          ctx.lineTo(obs.x + obs.w/2, obs.y - 25);
+          ctx.lineTo(obs.x + obs.w + 8, obs.y + 5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          
+          // Roof Detail (Water Tank or Chimney)
+          if (obs.w > 60) {
+            ctx.fillStyle = '#455a64';
+            ctx.fillRect(obs.x + 15, obs.y - 20, 15, 20);
+            ctx.strokeRect(obs.x + 15, obs.y - 20, 15, 20);
+          }
+
+          // Door
+          ctx.fillStyle = '#3e2723';
+          ctx.fillRect(obs.x + obs.w/2 - 12, obs.y + obs.h - 30, 24, 30);
+          ctx.strokeRect(obs.x + obs.w/2 - 12, obs.y + obs.h - 30, 24, 30);
+          // Door Handle
+          ctx.fillStyle = '#ffd700';
+          ctx.beginPath();
+          ctx.arc(obs.x + obs.w/2 + 6, obs.y + obs.h - 15, 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Windows
+          ctx.fillStyle = healthPct < 0.3 ? '#111' : '#81d4fa';
+          for (let wx = 15; wx < obs.w - 15; wx += 30) {
+            for (let wy = 15; wy < obs.h - 40; wy += 30) {
+              const seed = (wx * 13 + wy * 7 + obs.x) % 100;
+              if (healthPct * 100 > seed) {
+                ctx.fillRect(obs.x + wx, obs.y + wy, 15, 15);
+                ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+                ctx.strokeRect(obs.x + wx, obs.y + wy, 15, 15);
+                
+                // Reflection
+                ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                ctx.beginPath();
+                ctx.moveTo(obs.x + wx, obs.y + wy);
+                ctx.lineTo(obs.x + wx + 15, obs.y + wy + 15);
+                ctx.lineTo(obs.x + wx, obs.y + wy + 15);
+                ctx.fill();
+                ctx.fillStyle = healthPct < 0.3 ? '#111' : '#81d4fa';
+              }
+            }
+          }
+
+          // AC Units / Vents
+          if (settings.quality !== 'low' && obs.h > 80) {
+            ctx.fillStyle = '#90a4ae';
+            ctx.fillRect(obs.x + obs.w - 20, obs.y + 40, 15, 15);
+            ctx.strokeStyle = '#455a64';
+            ctx.strokeRect(obs.x + obs.w - 20, obs.y + 40, 15, 15);
+            // Fan detail
+            ctx.beginPath();
+            ctx.arc(obs.x + obs.w - 12.5, obs.y + 47.5, 5, 0, Math.PI * 2);
+            ctx.stroke();
           }
 
           // Cracks
@@ -1937,33 +2044,94 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
             ctx.stroke();
           }
         } else if (obs.type === 'TREE' || obs.type === 'FRUIT_TREE') {
-          ctx.fillStyle = '#3e2723'; // Trunk
-          ctx.fillRect(obs.x + obs.w/2 - 5, obs.y + obs.h - 20, 10, 20);
-          
-          // Damaged trees look darker/withered
-          const leafColor = terrain === 'SNOW' ? '#fff' : healthPct < 0.5 ? '#4a4a2a' : '#2e7d32';
-          ctx.fillStyle = leafColor;
+          // Sway animation
+          const sway = Math.sin(time * 0.001 + obs.x) * 0.05;
+          ctx.translate(obs.x + obs.w/2, obs.y + obs.h);
+          ctx.rotate(sway);
+          ctx.translate(-(obs.x + obs.w/2), -(obs.y + obs.h));
+
+          // Trunk
+          ctx.fillStyle = '#5d4037';
+          ctx.fillRect(obs.x + obs.w/2 - 6, obs.y + obs.h - 25, 12, 25);
+          // Trunk Texture
+          ctx.strokeStyle = '#3e2723';
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.arc(obs.x + obs.w/2, obs.y + obs.h/2, obs.w/2, 0, Math.PI * 2);
+          ctx.moveTo(obs.x + obs.w/2 - 2, obs.y + obs.h - 20);
+          ctx.lineTo(obs.x + obs.w/2 - 2, obs.y + obs.h - 5);
+          ctx.stroke();
+          
+          // Branches
+          ctx.strokeStyle = '#3e2723';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(obs.x + obs.w/2, obs.y + obs.h - 20);
+          ctx.lineTo(obs.x + obs.w/2 - 18, obs.y + obs.h - 45);
+          ctx.moveTo(obs.x + obs.w/2, obs.y + obs.h - 20);
+          ctx.lineTo(obs.x + obs.w/2 + 18, obs.y + obs.h - 45);
+          ctx.stroke();
+
+          // Canopy (Organic Shape with Multiple Layers)
+          const baseLeafColor = terrain === 'SNOW' ? '#fff' : healthPct < 0.5 ? '#4a4a2a' : '#2e7d32';
+          const darkLeafColor = terrain === 'SNOW' ? '#e0e0e0' : healthPct < 0.5 ? '#3a3a1a' : '#1b5e20';
+          const lightLeafColor = terrain === 'SNOW' ? '#f5f5f5' : healthPct < 0.5 ? '#5a5a3a' : '#4caf50';
+          
+          // Layer 1 (Darker/Bottom/Wider)
+          ctx.fillStyle = darkLeafColor;
+          ctx.beginPath();
+          ctx.arc(obs.x + obs.w/2 - 12, obs.y + obs.h/2 + 8, obs.w/2.4, 0, Math.PI * 2);
+          ctx.arc(obs.x + obs.w/2 + 12, obs.y + obs.h/2 + 8, obs.w/2.4, 0, Math.PI * 2);
+          ctx.arc(obs.x + obs.w/2, obs.y + obs.h/2 + 12, obs.w/2.2, 0, Math.PI * 2);
           ctx.fill();
+
+          // Layer 2 (Main)
+          ctx.fillStyle = baseLeafColor;
+          ctx.beginPath();
+          ctx.arc(obs.x + obs.w/2, obs.y + obs.h/2 - 5, obs.w/2.1, 0, Math.PI * 2);
+          ctx.arc(obs.x + obs.w/2 - 8, obs.y + obs.h/2 - 12, obs.w/2.5, 0, Math.PI * 2);
+          ctx.arc(obs.x + obs.w/2 + 8, obs.y + obs.h/2 - 12, obs.w/2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Layer 3 (Highlights)
+          if (settings.quality !== 'low') {
+            ctx.fillStyle = lightLeafColor;
+            ctx.beginPath();
+            ctx.arc(obs.x + obs.w/2 - 10, obs.y + obs.h/2 - 15, obs.w/5, 0, Math.PI * 2);
+            ctx.arc(obs.x + obs.w/2 + 5, obs.y + obs.h/2 - 20, obs.w/6, 0, Math.PI * 2);
+            ctx.fill();
+          }
           
           if (obs.type === 'FRUIT_TREE' && healthPct > 0.4) {
             ctx.fillStyle = '#d32f2f'; // Fruits
-            for (let f = 0; f < 5; f++) {
-              const fx = obs.x + 10 + ((f * 17 + obs.x) % (obs.w - 20));
-              const fy = obs.y + 10 + ((f * 23 + obs.y) % (obs.h - 20));
+            for (let f = 0; f < 8; f++) {
+              const fx = obs.x + 12 + ((f * 23 + obs.x) % (obs.w - 24));
+              const fy = obs.y + 12 + ((f * 31 + obs.y) % (obs.h - 45));
               ctx.beginPath();
-              ctx.arc(fx, fy, 3, 0, Math.PI * 2);
+              ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
               ctx.fill();
+              // Highlight on fruit
+              ctx.fillStyle = 'rgba(255,255,255,0.4)';
+              ctx.beginPath();
+              ctx.arc(fx - 1.5, fy - 1.5, 1.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#d32f2f';
             }
           }
         } else if (obs.type === 'ROCK') {
           ctx.fillStyle = '#757575';
           ctx.beginPath();
           ctx.moveTo(obs.x, obs.y + obs.h);
-          ctx.lineTo(obs.x + obs.w/2, obs.y);
+          ctx.lineTo(obs.x + obs.w * 0.2, obs.y + obs.h * 0.3);
+          ctx.lineTo(obs.x + obs.w * 0.5, obs.y);
+          ctx.lineTo(obs.x + obs.w * 0.8, obs.y + obs.h * 0.4);
           ctx.lineTo(obs.x + obs.w, obs.y + obs.h);
           ctx.fill();
+          // Rock detail
+          ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+          ctx.beginPath();
+          ctx.moveTo(obs.x + obs.w * 0.5, obs.y);
+          ctx.lineTo(obs.x + obs.w * 0.5, obs.y + obs.h);
+          ctx.stroke();
         }
 
         ctx.restore();
@@ -1974,35 +2142,119 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         ctx.save();
         ctx.translate(f.x, f.y);
         
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(-45, -45, 115, 115);
+
         // Base structure
         ctx.fillStyle = '#37474f';
         ctx.fillRect(-50, -50, 100, 100);
+        
+        // Industrial Details
+        ctx.fillStyle = '#263238';
+        ctx.fillRect(-40, -40, 35, 35); // Loading dock
+        ctx.fillRect(15, 15, 30, 30); // Vent
+        
+        // Cooling Tower (Curved structure)
+        ctx.fillStyle = '#455a64';
+        ctx.beginPath();
+        ctx.moveTo(-45, 10);
+        ctx.bezierCurveTo(-55, 10, -55, 45, -45, 45);
+        ctx.lineTo(-25, 45);
+        ctx.bezierCurveTo(-15, 45, -15, 10, -25, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#263238';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Pipes
+        ctx.strokeStyle = '#546e7a';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(-50, 25);
+        ctx.lineTo(-25, 25);
+        ctx.lineTo(-25, 50);
+        ctx.stroke();
+        // Pipe Joints
+        ctx.fillStyle = '#263238';
+        ctx.fillRect(-29, 21, 8, 8);
+
         ctx.strokeStyle = '#263238';
         ctx.lineWidth = 4;
         ctx.strokeRect(-50, -50, 100, 100);
 
         // Chimneys
         ctx.fillStyle = '#455a64';
-        ctx.fillRect(-40, -70, 20, 40);
-        ctx.fillRect(20, -70, 20, 40);
+        // Left Chimney
+        ctx.beginPath();
+        ctx.moveTo(-45, -50);
+        ctx.lineTo(-42, -95);
+        ctx.lineTo(-18, -95);
+        ctx.lineTo(-15, -50);
+        ctx.fill();
+        ctx.fillStyle = '#f44336'; // Red band
+        ctx.fillRect(-41, -88, 20, 6);
         
-        // Smoke particles (simple)
-        if (settings.quality !== 'low' && Math.random() > 0.8) {
-          createExplosion(f.x - 30 + Math.random() * 60, f.y - 70, '#999', 1);
+        // Right Chimney
+        ctx.fillStyle = '#455a64';
+        ctx.beginPath();
+        ctx.moveTo(15, -50);
+        ctx.lineTo(18, -95);
+        ctx.lineTo(42, -95);
+        ctx.lineTo(45, -50);
+        ctx.fill();
+        ctx.fillStyle = '#f44336'; // Red band
+        ctx.fillRect(19, -88, 22, 6);
+        
+        // Smoke particles (More voluminous)
+        if (settings.quality !== 'low' && Math.random() > 0.7) {
+          const smokeX = f.x - 30 + Math.random() * 60;
+          const smokeY = f.y - 95;
+          createExplosion(smokeX, smokeY, '#bbb', 1.5);
+          if (Math.random() > 0.5) createExplosion(smokeX + 10, smokeY - 10, '#999', 1);
         }
 
         // Warning lights
         const pulse = (Math.sin(time * 0.005) + 1) / 2;
         ctx.fillStyle = `rgba(255, 0, 0, ${pulse})`;
         ctx.beginPath();
-        ctx.arc(0, -30, 5, 0, Math.PI * 2);
+        ctx.arc(0, -30, 6, 0, Math.PI * 2);
         ctx.fill();
+        // Glow
+        ctx.shadowBlur = 15 * pulse;
+        ctx.shadowColor = 'red';
+        ctx.stroke();
+        ctx.shadowBlur = 0;
 
         // Health bar
         ctx.fillStyle = '#000';
-        ctx.fillRect(-50, -90, 100, 8);
+        ctx.fillRect(-50, -115, 100, 8);
         ctx.fillStyle = '#f97316';
-        ctx.fillRect(-50, -90, (f.health / f.maxHealth) * 100, 8);
+        ctx.fillRect(-50, -115, (f.health / f.maxHealth) * 100, 8);
+
+        // Production Display (Integrated into factory wall)
+        const productionProgress = 1 - (f.productionTimer / f.productionInterval);
+        const timeLeft = Math.ceil(f.productionTimer / 1000);
+        
+        // Digital Screen Background
+        ctx.fillStyle = '#1a1a1a';
+        ctx.fillRect(-40, 55, 80, 25);
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-40, 55, 80, 25);
+        
+        // Progress Bar (Inside Screen)
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(-35, 72, 70, 4);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(-35, 72, productionProgress * 70, 4);
+        
+        // Timer Text (Digital Font Style)
+        ctx.fillStyle = '#60a5fa';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`DEPLOY: ${timeLeft}s`, 0, 68);
         
         ctx.restore();
       });
@@ -2350,13 +2602,41 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
                 className="w-full max-w-2xl bg-neutral-900 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-10 items-center">
-                  {/* Left Side: Info & Sound */}
+                  {/* Left Side: Info */}
                   <div className="text-center sm:text-left">
                     <div className="mb-6">
                       <h2 className="text-3xl sm:text-4xl font-black text-white uppercase italic tracking-tighter leading-none">Tactical <span className="text-orange-500">Pause</span></h2>
                       <p className="text-white/40 text-[10px] uppercase font-black tracking-widest mt-2">Mission Status: Suspended</p>
                     </div>
 
+                    <div className="flex flex-col gap-3">
+                      <button 
+                        onClick={() => setIsPaused(false)}
+                        className="flex items-center justify-center gap-3 px-8 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-orange-400 transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)]"
+                      >
+                        <PlayCircle size={20} /> Resume Mission
+                      </button>
+                      
+                      <div className="grid grid-cols-2 gap-3">
+                        <button 
+                          onClick={() => { setIsPaused(false); onRestart(); }}
+                          className="flex flex-col items-center justify-center gap-2 p-3 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                        >
+                          <RotateCcw size={20} className="mb-1" /> Restart
+                        </button>
+
+                        <button 
+                          onClick={onBack}
+                          className="flex flex-col items-center justify-center gap-2 p-3 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
+                        >
+                          <Home size={20} className="mb-1" /> Menu
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Side: Feedback & Audio */}
+                  <div className="space-y-4">
                     <div className="bg-white/5 p-4 rounded-2xl border border-white/10">
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2 text-white/60">
@@ -2372,36 +2652,26 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
                         className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
                       />
                     </div>
-                  </div>
 
-                  {/* Right Side: Actions */}
-                  <div className="flex flex-col gap-3">
-                    <button 
-                      onClick={() => setIsPaused(false)}
-                      className="flex items-center justify-center gap-3 px-8 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-orange-400 transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)]"
-                    >
-                      <PlayCircle size={20} /> Resume Mission
-                    </button>
-                    
-                    <div className="grid grid-cols-2 gap-3">
-                      <button 
-                        onClick={() => { setIsPaused(false); onRestart(); }}
-                        className="flex flex-col items-center justify-center gap-2 p-3 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
-                      >
-                        <RotateCcw size={20} className="mb-1" /> Restart
-                      </button>
-
-                      <button 
-                        onClick={onBack}
-                        className="flex flex-col items-center justify-center gap-2 p-3 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all border border-white/10"
-                      >
-                        <Home size={20} className="mb-1" /> Menu
-                      </button>
+                    <div className="bg-white/5 p-4 rounded-2xl border border-white/10">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2 text-white/60">
+                          <Smartphone size={16} />
+                          <span className="text-[10px] font-black uppercase tracking-widest">Haptic Feedback</span>
+                        </div>
+                        <span className="text-orange-500 font-black text-[10px]">{Math.round(settings.hapticIntensity * 100)}%</span>
+                      </div>
+                      <input 
+                        type="range" min="0" max="1" step="0.01" 
+                        value={settings.hapticIntensity} 
+                        onChange={(e) => setSettings({ ...settings, hapticIntensity: parseFloat(e.target.value) })}
+                        className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                      />
                     </div>
 
                     <button 
                       onClick={() => { window.close(); }}
-                      className="mt-1 py-1 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[9px] transition-colors"
+                      className="w-full py-2 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[9px] transition-colors"
                     >
                       Terminate Protocol
                     </button>
@@ -2472,6 +2742,7 @@ export default function App() {
     fireButtonOpacity: 0.7,
     fireButtonPosition: { x: 85, y: 80 },
     difficulty: 'MEDIUM',
+    hapticIntensity: 0.5,
   });
 
   const [upgrades, setUpgrades] = useState<PlayerUpgrades>({

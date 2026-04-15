@@ -32,6 +32,7 @@ export interface GameSettings {
   fireButtonOpacity: number;
   fireButtonPosition: { x: number; y: number };
   difficulty: Difficulty;
+  hapticIntensity: number;
 }
 
 export interface Point {
