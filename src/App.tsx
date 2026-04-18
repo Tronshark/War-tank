@@ -138,57 +138,38 @@ const ENEMY_BULLET_RANGE = 300;
 
 const Joystick = () => null;
 
-const GameLogo = ({ size = 'large' }: { size?: 'small' | 'large' }) => (
-  <motion.div 
-    initial={{ scale: 0.8, opacity: 0 }}
-    animate={{ scale: 1, opacity: 1 }}
-    className={`flex flex-col items-center justify-center ${size === 'large' ? 'mb-6' : 'scale-50 -mx-8'}`}
-  >
-    <div className="relative">
-      {/* Gear Background */}
-      <motion.svg 
-        viewBox="0 0 100 100" 
-        className={`${size === 'large' ? 'w-32 h-32' : 'w-16 h-16'} text-orange-500/20`}
-        animate={{ rotate: 360 }}
-        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+const GameLogo = ({ size = 64, showText = true, className = "" }: { size?: number | 'small' | 'large', showText?: boolean, className?: string }) => {
+  const pixelSize = typeof size === 'number' ? size : size === 'small' ? 32 : 80;
+  return (
+    <div className={`flex flex-col items-center gap-1 ${className}`}>
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className="relative"
       >
-        <path 
-          fill="currentColor" 
-          d="M50 0l5 15h10l-5 10 5 15-15-5-10 10-10-10-15 5 5-15-5-10h10l5-15z" 
-          transform="translate(0,0)"
-        />
-      </motion.svg>
-      
-      {/* Tank Silhouette */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        <svg viewBox="0 0 100 100" className={`${size === 'large' ? 'w-20 h-20' : 'w-10 h-10'} text-orange-500 drop-shadow-[0_0_15px_rgba(249,115,22,0.5)]`}>
+        <svg width={pixelSize} height={pixelSize} viewBox="0 0 100 100" className="drop-shadow-[0_0_15px_rgba(249,115,22,0.5)]">
+          {/* Tank Tracks */}
+          <rect x="15" y="30" width="70" height="15" rx="4" fill="#1c1917" />
+          <rect x="15" y="65" width="70" height="15" rx="4" fill="#1c1917" />
           {/* Tank Body */}
-          <rect x="25" y="40" width="50" height="35" rx="5" fill="currentColor" />
-          {/* Tracks */}
-          <rect x="20" y="65" width="60" height="15" rx="8" fill="#171717" />
-          <rect x="20" y="35" width="60" height="15" rx="8" fill="#171717" />
+          <rect x="20" y="35" width="60" height="40" rx="8" fill="#f97316" />
           {/* Turret */}
-          <circle cx="50" cy="50" r="18" fill="#c2410c" />
+          <circle cx="50" cy="55" r="18" fill="#ea580c" stroke="#1c1917" strokeWidth="2" />
           {/* Barrel */}
-          <rect x="50" y="45" width="40" height="10" rx="2" fill="#c2410c" />
+          <rect x="50" y="52" width="40" height="6" rx="2" fill="#1c1917" />
+          {/* Highlights */}
+          <rect x="25" y="40" width="10" height="5" rx="1" fill="rgba(255,255,255,0.2)" />
         </svg>
-      </div>
-    </div>
-    
-    {size === 'large' && (
-      <div className="mt-4 text-center">
-        <h1 className="text-6xl font-black text-white tracking-tighter italic uppercase drop-shadow-2xl leading-none">
-          War <span className="text-orange-500">Tank</span>
-        </h1>
-        <div className="flex items-center justify-center gap-2 mt-1">
-          <div className="h-[1px] w-8 bg-orange-500/40" />
-          <p className="text-orange-200/60 font-mono text-[10px] tracking-[0.3em] uppercase">Factory Siege</p>
-          <div className="h-[1px] w-8 bg-orange-500/40" />
+      </motion.div>
+      {showText && size !== 'small' && (
+        <div className="flex flex-col items-center leading-none">
+          <h1 className="text-xl sm:text-3xl font-black text-white uppercase italic tracking-tighter leading-none">War <span className="text-orange-500">Tank</span></h1>
+          <p className="text-white/40 text-[7px] uppercase font-black tracking-[0.3em] mt-0.5">Factory Siege</p>
         </div>
-      </div>
-    )}
-  </motion.div>
-);
+      )}
+    </div>
+  );
+};
 
 const MainMenu = ({ onStart, onGarage, onOptions, onExit }: { onStart: () => void; onGarage: () => void; onOptions: () => void; onExit: () => void }) => (
   <div className="relative w-full h-screen bg-neutral-900 flex flex-col items-center justify-center overflow-y-auto p-4">
@@ -209,8 +190,7 @@ const MainMenu = ({ onStart, onGarage, onOptions, onExit }: { onStart: () => voi
         animate={{ y: 0, opacity: 1 }}
         className="mb-6 sm:mb-8 text-center"
       >
-        <h1 className="text-4xl sm:text-6xl font-black text-white uppercase italic tracking-tighter">War <span className="text-orange-500">Tank</span></h1>
-        <p className="text-white/40 text-[10px] sm:text-xs uppercase font-black tracking-widest mt-1 sm:mt-2">Tactical Combat Simulator</p>
+        <GameLogo size={80} />
       </motion.div>
       
       <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full max-w-md mt-2 sm:mt-4">
@@ -320,13 +300,15 @@ const OptionsMenu = ({
   setSettings, 
   userProfile, 
   setUserProfile, 
-  onBack 
+  onBack,
+  onToggleFullscreen
 }: { 
   settings: GameSettings; 
   setSettings: (s: GameSettings) => void; 
   userProfile: UserProfile;
   setUserProfile: (p: UserProfile) => void;
-  onBack: () => void 
+  onBack: () => void;
+  onToggleFullscreen: () => void;
 }) => {
   const [calibrating, setCalibrating] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -771,6 +753,25 @@ const OptionsMenu = ({
                     onChange={(e) => setSettings({ ...settings, hapticIntensity: parseFloat(e.target.value) })}
                     className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
                   />
+                </div>
+
+                {/* Immersive View Toggle */}
+                <div className="flex flex-col gap-2 pt-2">
+                  <button 
+                    onClick={onToggleFullscreen}
+                    className="w-full py-2 bg-white/5 border border-white/10 rounded-xl flex items-center justify-between px-4 group hover:bg-white/10 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Monitor size={14} className="text-orange-500" />
+                      <span className="text-[9px] font-black uppercase tracking-widest text-white/60">Tactical View</span>
+                    </div>
+                    <span className="text-[8px] font-black uppercase tracking-widest text-orange-500">
+                      {document.fullscreenElement ? 'Exit' : 'Enter'}
+                    </span>
+                  </button>
+                  <p className="px-2 text-[7px] text-white/30 uppercase tracking-widest font-black leading-tight">
+                    Recommended for mobile: Hides browser status bar.
+                  </p>
                 </div>
               </div>
             </div>
@@ -1289,7 +1290,49 @@ const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onU
   );
 };
 
-const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, onReward, onRestart, onBack }: { 
+const TacticalOverlay = ({ visible }: { visible: boolean }) => {
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -20 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="fixed top-0 left-0 right-0 z-[100] h-6 sm:h-8 bg-gradient-to-b from-black/80 to-transparent pointer-events-none flex items-center justify-between px-4 sm:px-8"
+        >
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1">
+              <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse" />
+              <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em]">Signal Link Active</span>
+            </div>
+            <div className="hidden sm:flex items-center gap-1">
+              <div className="w-1 h-1 bg-blue-500 rounded-full" />
+              <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em]">Grid: 44.20N 12.5E</span>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-4">
+             <div className="flex items-center gap-2">
+                <div className="w-12 h-1 bg-white/10 rounded-full overflow-hidden">
+                   <motion.div 
+                    initial={{ width: "30%" }}
+                    animate={{ width: "100%" }}
+                    transition={{ duration: 3, ease: "linear" }}
+                    className="h-full bg-orange-500" 
+                   />
+                </div>
+                <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em]">System Sync</span>
+             </div>
+             <span className="text-[8px] font-black text-white/20 uppercase tracking-[0.3em]">{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
+
+const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, onReward, onRestart, onBack, isTouchDevice }: { 
   settings: GameSettings; 
   setSettings: (s: GameSettings) => void;
   stage: number; 
@@ -1299,11 +1342,30 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   onReward: (amount: number) => void;
   onRestart: () => void;
   onBack: () => void;
+  isTouchDevice: boolean;
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
+  const [showTacticalOverlay, setShowTacticalOverlay] = useState(true);
+
+  useEffect(() => {
+    // Show on mount (game start/resume) and fade after 3 seconds
+    const timer = setTimeout(() => setShowTacticalOverlay(false), 3000);
+    
+    // If window regains focus (user came back from notification shade), show overlay
+    const handleFocus = () => {
+      setShowTacticalOverlay(true);
+      setTimeout(() => setShowTacticalOverlay(false), 3000);
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, []);
   const isFiring = useRef(false);
   
   // Viewport dimensions (the visible area)
@@ -1717,12 +1779,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   }, [isPaused, upgrades.selectedTank, upgrades.tankStats, triggerHaptic]);
 
   // Input Handling (Keyboard & Mouse)
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
   const keysPressed = useRef<{ [key: string]: boolean }>({});
-
-  useEffect(() => {
-    setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0);
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -3034,6 +3091,9 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
           className="bg-neutral-950 block w-full h-full"
         />
 
+        {/* Tactical Status Overlay (Simulated System Bar) */}
+        <TacticalOverlay visible={showTacticalOverlay} />
+
         {/* Minimap Overlay */}
         <AnimatePresence>
           {isMapOpen && (
@@ -3328,9 +3388,40 @@ export default function App() {
   }, [user]);
 
   const [showTutorial, setShowTutorial] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+
+  useEffect(() => {
+    setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0);
+  }, []);
+
   const [stage, setStage] = useState(1);
   const [maxStage, setMaxStage] = useState(1);
   const [isPortrait, setIsPortrait] = useState(false);
+
+  // Immersive Mode Logic for Smart Phones
+  useEffect(() => {
+    const handleFocus = () => {
+      // Small delay to ensure browser handles system UI first
+      setTimeout(() => {
+        if (isTouchDevice && document.fullscreenElement === null) {
+          // We don't force it here, but we could show a hint or try to re-enter if they previously were in it
+        }
+      }, 500);
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [isTouchDevice]);
+
+  const toggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch((err) => {
+        console.warn(`Error attempting to enable fullscreen: ${err.message}`);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  }, []);
   const [settings, setSettings] = useState<GameSettings>({
     volume: 0.8,
     quality: 'high',
@@ -3688,6 +3779,7 @@ export default function App() {
               userProfile={userProfile}
               setUserProfile={setUserProfile}
               onBack={() => setGameState('MENU')} 
+              onToggleFullscreen={toggleFullscreen}
             />
           </motion.div>
         )}
@@ -3707,6 +3799,7 @@ export default function App() {
                 setTimeout(() => setGameState('PLAYING'), 50);
               }}
               onBack={() => setGameState('MENU')}
+              isTouchDevice={isTouchDevice}
             />
           </motion.div>
         )}
@@ -3787,8 +3880,8 @@ export default function App() {
               {/* Left Side: Onboarding Content */}
               <div className="flex-1 p-8 sm:p-12 flex flex-col justify-center text-center md:text-left space-y-8">
                 <div className="space-y-4">
-                  <div className="w-20 h-20 bg-orange-500 rounded-3xl flex items-center justify-center text-white shadow-[0_0_40px_rgba(249,115,22,0.5)] border-2 border-white/10 mx-auto md:mx-0 rotate-3">
-                    <User size={40} />
+                  <div className="mx-auto md:mx-0">
+                    <GameLogo size={80} showText={false} className="items-start" />
                   </div>
                   <div>
                     <h2 className="text-4xl sm:text-5xl font-black text-white uppercase italic tracking-tighter leading-none">Commander <span className="text-orange-500">ID</span></h2>
