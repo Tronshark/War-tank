@@ -7,7 +7,8 @@ import {
   Volume2, 
   Monitor, 
   Gamepad2, 
-  ChevronLeft, 
+  ChevronLeft,
+  ChevronRight,
   Trophy, 
   Skull,
   Crosshair,
@@ -32,9 +33,87 @@ import {
   MoveHorizontal,
   Plus,
   Compass,
-  Smartphone
+  Smartphone,
+  Rotate3d,
+  User
 } from 'lucide-react';
-import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle, TankModel, PowerUp, Flight } from './types';
+
+import { auth, db } from './lib/firebase';
+import { signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { useAuthState } from 'react-firebase-hooks/auth';
+
+const TankModelViewer = ({ model, rotation }: { model: string; rotation: number }) => {
+  const getBarrels = () => {
+    switch (model) {
+      case 'BASIC': return [{ x: 0, y: -20, z: 15, rot: 0 }];
+      case 'DUAL': return [{ x: 0, y: -20, z: 15, rot: 0 }, { x: 0, y: 20, z: 15, rot: 180 }];
+      case 'FOUR': return [
+        { x: 14, y: 0, z: 15, rot: 90 }, 
+        { x: -14, y: 0, z: 15, rot: -90 },
+        { x: 0, y: 14, z: 15, rot: 180 },
+        { x: 0, y: -14, z: 15, rot: 0 }
+      ];
+      case 'EIGHT': return Array.from({ length: 8 }).map((_, i) => ({
+        x: Math.sin(i * (Math.PI / 4)) * 16,
+        y: Math.cos(i * (Math.PI / 4)) * 16,
+        z: 15,
+        rot: i * 45
+      }));
+      default: return [{ x: 0, y: -20, z: 15, rot: 0 }];
+    }
+  };
+
+  return (
+    <div className="relative w-48 h-48 [perspective:1000px] flex items-center justify-center">
+      <motion.div
+        style={{ transformStyle: 'preserve-3d', rotateY: rotation }}
+        animate={{ rotateX: 30 }}
+        className="relative w-24 h-24"
+      >
+        {/* Chassis - Main Body */}
+        <div 
+          className="absolute inset-0 bg-neutral-800 border-2 border-orange-500/30 rounded-xl"
+          style={{ transform: 'translateZ(0px)', transformStyle: 'preserve-3d' }}
+        >
+          {/* Top Plate */}
+          <div className="absolute inset-0 bg-neutral-800 border-b-4 border-black/60 rounded-xl" style={{ transform: 'translateZ(12px)' }} />
+          {/* Side Tracks */}
+          <div className="absolute -left-5 top-1 bottom-1 w-5 bg-black border border-white/10 rounded-l-lg" style={{ transform: 'translateZ(6px) rotateY(-90deg)', transformOrigin: 'right' }} />
+          <div className="absolute -right-5 top-1 bottom-1 w-5 bg-black border border-white/10 rounded-r-lg" style={{ transform: 'translateZ(6px) rotateY(90deg)', transformOrigin: 'left' }} />
+        </div>
+
+        {/* Turret */}
+        <div 
+          style={{ transformStyle: 'preserve-3d', transform: 'translateZ(18px)' }}
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-neutral-700 border-2 border-orange-500/50 rounded-lg shadow-2xl"
+        >
+          {/* Top of Turret */}
+          <div className="absolute inset-0 bg-neutral-700 border-b-2 border-black/40 rounded-lg" style={{ transform: 'translateZ(10px)' }} />
+          
+          {/* Barrels */}
+          {getBarrels().map((b, i) => (
+            <div 
+              key={i}
+              className="absolute left-1/2 top-1/2 w-2.5 h-16 bg-gradient-to-t from-orange-700 via-orange-500 to-orange-400 border border-black/40 rounded-full"
+              style={{ 
+                transform: `translate(-50%, -50%) translate3d(${b.x}px, ${b.y}px, ${b.z}px) rotateZ(${b.rot || 0}deg)`,
+                boxShadow: b.y < 0 ? '0 -15px 30px rgba(249,115,22,0.5)' : 'none'
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Shadow */}
+        <div 
+          className="absolute inset-0 bg-black/60 blur-2xl translate-y-16 rounded-full scale-150"
+          style={{ transform: 'translateZ(-60px) rotateX(90deg)' }}
+        />
+      </motion.div>
+    </div>
+  );
+};
+import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle, TankModel, PowerUp, Flight, UserProfile } from './types';
 import { soundManager } from './services/soundService';
 import { StatusBar, StatusBarAnimation } from '@capacitor/status-bar';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
@@ -49,7 +128,6 @@ const BULLET_SPEED = 7;
 const SHOOT_COOLDOWN = 500; // ms
 const BASE_ENEMY_PRODUCTION_INTERVAL = 10000; // 10s
 const FACTORY_HEALTH = 500;
-const TANK_HEALTH = 100;
 const BULLET_DAMAGE = 20;
 const ENEMY_SIZE = 20;
 const PLAYER_SIZE = 25;
@@ -237,8 +315,207 @@ const FloatingControls = ({ settings, onMove, onFireChange }: {
   );
 };
 
-const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings; setSettings: (s: GameSettings) => void; onBack: () => void }) => {
+const OptionsMenu = ({ 
+  settings, 
+  setSettings, 
+  userProfile, 
+  setUserProfile, 
+  onBack 
+}: { 
+  settings: GameSettings; 
+  setSettings: (s: GameSettings) => void; 
+  userProfile: UserProfile;
+  setUserProfile: (p: UserProfile) => void;
+  onBack: () => void 
+}) => {
   const [calibrating, setCalibrating] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [user] = useAuthState(auth);
+
+  const handleGoogleSignIn = async () => {
+    setAuthError(null);
+    try {
+      const provider = new GoogleAuthProvider();
+      // Ensure we use the popup for better compatibility in this environment
+      await signInWithPopup(auth, provider);
+    } catch (err: any) {
+      console.error("Sign in failed", err);
+      if (err.code === 'auth/popup-closed-by-user') {
+        setAuthError("Sign-in window was closed. Please try again.");
+      } else if (err.code === 'auth/cancelled-popup-request') {
+        setAuthError("Multiple sign-in attempts detected.");
+      } else if (err.code === 'auth/popup-blocked') {
+        setAuthError("Popup was blocked by your browser. Please allow popups for this site.");
+      } else {
+        setAuthError("Authentication failed. Please check your connection.");
+      }
+    }
+  };
+
+  const ProfileIndicator = () => (
+    <button 
+      onClick={() => setIsProfileModalOpen(true)}
+      className="absolute top-4 right-4 flex items-center justify-center w-10 h-10 bg-orange-500 rounded-full border-2 border-white/20 shadow-lg hover:scale-105 transition-transform overflow-hidden z-50"
+    >
+      {userProfile.profilePic ? (
+        <img src={userProfile.profilePic} alt="Profile" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+      ) : (
+        <span className="text-white font-black text-xl leading-none">
+          {userProfile.username ? userProfile.username[0].toUpperCase() : '?'}
+        </span>
+      )}
+    </button>
+  );
+
+  const ProfileModal = () => {
+    const [newName, setNewName] = useState(userProfile.username);
+    const [newPic, setNewPic] = useState(userProfile.profilePic || '');
+
+    const defaultPics = [
+      'https://picsum.photos/seed/tank_alpha/120/120',
+      'https://picsum.photos/seed/tank_bravo/120/120',
+      'https://picsum.photos/seed/tank_charlie/120/120',
+      'https://picsum.photos/seed/tank_delta/120/120',
+      'https://picsum.photos/seed/tank_echo/120/120',
+    ];
+
+    const handleSave = async () => {
+      const updatedProfile = { ...userProfile, username: newName || 'Soldier', profilePic: newPic };
+      setUserProfile(updatedProfile);
+      localStorage.setItem('war-tank-profile', JSON.stringify(updatedProfile));
+      if (user) {
+        await setDoc(doc(db, 'users', user.uid), updatedProfile, { merge: true });
+      }
+      setIsProfileModalOpen(false);
+    };
+
+    return (
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-[200] bg-black/95 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8"
+      >
+        <motion.div 
+          initial={{ scale: 0.9, y: 20 }}
+          animate={{ scale: 1, y: 0 }}
+          className="w-full max-w-3xl bg-neutral-900 border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh]"
+        >
+          {/* Left Side: Illustration or Title */}
+          <div className="hidden md:flex md:w-1/3 bg-orange-600/10 border-r border-white/5 flex-col items-center justify-center p-8 text-center relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-b from-orange-500/10 to-transparent" />
+            <User size={80} className="text-orange-500 mb-6 relative z-10" />
+            <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter relative z-10">User <span className="text-orange-500">Profile</span></h2>
+            <p className="text-white/40 text-[10px] uppercase tracking-widest font-black mt-2 relative z-10">Command Identity</p>
+          </div>
+
+          {/* Right Side: Form */}
+          <div className="flex-1 p-6 sm:p-8 space-y-6">
+            <div className="flex justify-between items-center md:hidden mb-4">
+              <h2 className="text-xl font-black text-white uppercase italic tracking-tighter">User <span className="text-orange-500">Profile</span></h2>
+              <button onClick={() => setIsProfileModalOpen(false)} className="text-white/40 hover:text-white transition-colors">
+                <X size={24} />
+              </button>
+            </div>
+            
+            <button 
+              onClick={() => setIsProfileModalOpen(false)} 
+              className="hidden md:absolute md:top-6 md:right-6 text-white/40 hover:text-white transition-colors p-2"
+            >
+              <X size={24} />
+            </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest px-2">Identification</label>
+                  <input 
+                    type="text" 
+                    value={newName} 
+                    onChange={(e) => setNewName(e.target.value)}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white font-bold outline-none focus:border-orange-500 transition-colors"
+                    placeholder="Enter Username"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest px-2">Combat Avatar</label>
+                  <div className="flex flex-wrap gap-2 px-2">
+                    {defaultPics.map((url, i) => (
+                      <button 
+                        key={i}
+                        onClick={() => setNewPic(url)}
+                        className={`w-10 h-10 rounded-lg overflow-hidden border-2 transition-all ${newPic === url ? 'border-orange-500 scale-110' : 'border-transparent opacity-50 hover:opacity-100 hover:scale-105'}`}
+                      >
+                        <img src={url} alt={`Avatar ${i}`} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest px-2">Cloud Sync Status</label>
+                {authError && (
+                  <motion.div 
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    className="bg-red-500/10 border border-red-500/20 p-3 rounded-xl mb-2"
+                  >
+                    <p className="text-red-500 text-[10px] font-black uppercase tracking-widest text-center">
+                      {authError}
+                    </p>
+                  </motion.div>
+                )}
+
+                {!user ? (
+                  <button 
+                    onClick={handleGoogleSignIn}
+                    className="w-full py-4 bg-white text-black font-black uppercase tracking-widest text-[10px] rounded-2xl flex items-center justify-center gap-3 hover:bg-neutral-200 transition-all active:scale-95 shadow-xl"
+                  >
+                    <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
+                      <RotateCw size={12} className="text-white" />
+                    </div>
+                    Sync Account
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-2xl flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                          <ShieldCheck size={14} className="text-white" />
+                        </div>
+                        <div className="overflow-hidden">
+                          <p className="text-green-500 font-black text-[8px] uppercase tracking-widest leading-none">Linked</p>
+                          <p className="text-white/60 text-[7px] font-bold truncate max-w-[100px] mt-1">{user.email}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => signOut(auth)}
+                      className="w-full py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 font-black uppercase tracking-widest text-[8px] rounded-xl transition-all flex items-center justify-center gap-2"
+                    >
+                      <LogOut size={12} /> Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="pt-4 flex flex-col sm:flex-row gap-4">
+              <button 
+                onClick={handleSave}
+                className="flex-1 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-orange-400 transition-all active:scale-95 shadow-[0_5px_15px_rgba(249,115,22,0.3)]"
+              >
+                Save Commander Settings
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    );
+  };
   const [activeElement, setActiveElement] = useState<'joystick' | 'fire' | null>(null);
   const [isInteracting, setIsInteracting] = useState(false);
   const pointers = useRef<Map<number, { x: number, y: number }>>(new Map());
@@ -292,6 +569,14 @@ const OptionsMenu = ({ settings, setSettings, onBack }: { settings: GameSettings
         <ChevronLeft size={16} />
         <span className="font-black uppercase tracking-widest text-[10px]">Back</span>
       </button>
+
+      <ProfileIndicator />
+
+      {isProfileModalOpen && (
+        <AnimatePresence>
+           <ProfileModal />
+        </AnimatePresence>
+      )}
 
       {calibrating ? (
         <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm" onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp}>
@@ -599,143 +884,406 @@ const TutorialOverlay = ({ onComplete }: { onComplete: () => void }) => {
   );
 };
 
-const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onUpgrade: (type: string) => void; onBack: () => void }) => {
-  const [activeTab, setActiveTab] = useState<'TANKS' | 'UPGRADES'>('TANKS');
-  const currentTank = upgrades.selectedTank;
-  const stats = upgrades.tankStats[currentTank];
-
-  const tanks = [
-    { id: 'BASIC', label: 'Basic Tank', ability: 'Standard Fire', cost: 0, icon: <Target size={24} /> },
-    { id: 'DUAL', label: 'Dual Barrel', ability: 'Front & Back Fire', cost: 1000, icon: <MoveHorizontal size={24} /> },
-    { id: 'FOUR', label: 'Four Barrel', ability: '4-Way Fire', cost: 2500, icon: <Plus size={24} /> },
-    { id: 'EIGHT', label: 'Eight Barrel', ability: 'All Directions', cost: 5000, icon: <Compass size={24} /> },
-    { id: 'SOON', label: '???', ability: 'Coming Soon', cost: 99999, icon: <Lock size={24} /> },
+const IntroCinematic = ({ onComplete }: { onComplete: () => void }) => {
+  const [step, setStep] = useState(0);
+  
+  const subtitles = [
+    "Welcome to war tank soldier,",
+    "our enemy is preparing for war against us, we need to stop that.",
+    "the mission is to destroy the enemies factroy asap,",
+    "Your tank is ready to battle, good luck solider"
   ];
 
-  const upgradeItems = [
-    { id: 'damage', label: 'Damage', icon: <Sword size={18} />, cost: (stats.damage - 19) * 100, current: stats.damage },
-    { id: 'speed', label: 'Speed', icon: <ZapIcon size={18} />, cost: Math.round((stats.speed - 2.9) * 500), current: stats.speed.toFixed(1) },
-    { id: 'cooldown', label: 'Reload', icon: <RotateCw size={18} />, cost: Math.round((501 - stats.cooldown) * 2), current: (1000 / stats.cooldown).toFixed(1) + ' rps' },
-    { id: 'armor', label: 'Armor', icon: <ShieldCheck size={18} />, cost: (stats.armor - 99) * 5, current: stats.armor },
-    { id: 'autoFire', label: 'Auto Fire', icon: <Crosshair size={18} />, cost: 2000, current: stats.autoFire ? 'Enabled' : 'Disabled', purchased: stats.autoFire },
-    { id: 'autoHeal', label: 'Auto Heal', icon: <ZapIcon size={18} />, cost: 3000, current: stats.autoHeal ? 'Enabled' : 'Disabled', purchased: stats.autoHeal },
-    { id: 'autoRotateBarrel', label: 'Auto Rotate', icon: <RotateCw size={18} />, cost: 4000, current: stats.autoRotateBarrel ? 'Enabled' : 'Disabled', purchased: stats.autoRotateBarrel },
-  ];
+  useEffect(() => {
+    const timers = [
+      setTimeout(() => setStep(1), 4000),
+      setTimeout(() => setStep(2), 8000),
+      setTimeout(() => setStep(3), 12000),
+      setTimeout(() => onComplete(), 16000),
+    ];
+    return () => timers.forEach(t => clearTimeout(t));
+  }, [onComplete]);
 
   return (
-    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center p-4 relative overflow-y-auto">
-      {/* Header */}
-      <div className="w-full max-w-5xl flex items-center justify-between mb-6 z-50">
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[200] bg-neutral-950 flex flex-col items-center justify-center overflow-hidden"
+    >
+      {/* War Field Visual */}
+      <div className="absolute inset-0 opacity-60">
+        <img 
+          src="https://images.unsplash.com/photo-1599423300746-b62533397364?auto=format&fit=crop&q=80&w=1920" 
+          alt="War Battlefield" 
+          className="w-full h-full object-cover grayscale"
+          referrerPolicy="no-referrer"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-neutral-950" />
+      </div>
+
+      {/* Cinematic Animation */}
+      <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
+        {/* Enemy Factories Appearing */}
+        <AnimatePresence>
+          {step >= 1 && (
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex gap-12 sm:gap-24"
+            >
+              {[1, 2, 3].map((i) => (
+                <motion.div 
+                  key={i}
+                  initial={{ y: 0 }}
+                  animate={{ y: [0, -5, 0] }}
+                  transition={{ duration: 3, repeat: Infinity }}
+                  className="flex flex-col items-center gap-2"
+                >
+                  <div className="p-4 bg-red-900/40 border-2 border-red-500/50 rounded-lg backdrop-blur-sm relative">
+                    <FactoryIcon className="text-red-500" size={40} />
+                    <motion.div 
+                      animate={{ opacity: [0, 1, 0] }}
+                      transition={{ duration: 1, repeat: Infinity }}
+                      className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full shadow-[0_0_10px_red]"
+                    />
+                  </div>
+                  <span className="text-[8px] font-black text-red-500 uppercase tracking-widest">Enemy Intel: Factory {i}</span>
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Spawning Tanks Animation */}
+        {step >= 2 && (
+          <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <motion.div
+                key={i}
+                initial={{ x: -100 - i * 50, y: 150 + (i % 2 === 0 ? 50 : -50), opacity: 0 }}
+                animate={{ x: window.innerWidth + 100, opacity: 1 }}
+                transition={{ duration: 10, repeat: Infinity, delay: i * 0.5 }}
+                className="absolute"
+              >
+                <div className="relative transform rotate-90">
+                  <div className="w-8 h-8 bg-neutral-900 border border-red-500/50 rounded flex items-center justify-center">
+                    <Target size={16} className="text-red-500/80" />
+                  </div>
+                  <motion.div 
+                    animate={{ x: [0, 10, 0] }}
+                    transition={{ duration: 0.2, repeat: Infinity }}
+                    className="absolute -top-4 left-1/2 -translateX-1/2 text-[6px] font-black text-red-500 uppercase"
+                  >
+                    Hostile
+                  </motion.div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Subtitles Bar */}
+      <div className="absolute bottom-12 left-0 right-0 px-8 flex flex-col items-center justify-center">
+        <AnimatePresence mode="wait">
+          <motion.div 
+            key={step}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.8 }}
+            className="text-center px-6 py-3 bg-black/60 backdrop-blur-md border border-white/10 rounded-full max-w-2xl"
+          >
+            <p className="text-white font-black uppercase text-[10px] sm:text-base tracking-widest italic leading-tight">
+              {subtitles[step]}
+            </p>
+          </motion.div>
+        </AnimatePresence>
+        
+        {/* Skip Prompt */}
+        <motion.button
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.4 }}
+          whileHover={{ opacity: 1 }}
+          onClick={onComplete}
+          className="mt-6 text-[8px] font-black text-white uppercase tracking-[0.5em] hover:text-orange-500 transition-colors"
+        >
+          [ Skip Briefing ]
+        </motion.button>
+      </div>
+
+      {/* Scanline Effect */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,_transparent_0%,_rgba(0,0,0,0.4)_100%),linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.1)_50%),linear-gradient(90deg,rgba(255,0,0,0.02),rgba(0,255,0,0.01),rgba(0,0,118,0.02))] bg-[length:100%_100%,100%_4px,3px_100%] z-50 opacity-40" />
+    </motion.div>
+  );
+};
+
+const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onUpgrade: (type: string) => void; onBack: () => void }) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [modelRotation, setModelRotation] = useState(0);
+  const currentTank = upgrades.selectedTank;
+
+  // Reset rotation when changing tanks
+  useEffect(() => {
+    setModelRotation(0);
+  }, [currentIndex]);
+
+  const tanks = [
+    { 
+      id: 'BASIC', label: 'Basic Tank', ability: 'Standard Front Fire', cost: 0, icon: <Target size={32} />,
+      stats: { power: 30, speed: 60, utility: 20 }
+    },
+    { 
+      id: 'DUAL', label: 'Dual Barrel', ability: 'Bi-Directional Fire', cost: 1000, icon: <MoveHorizontal size={32} />,
+      stats: { power: 55, speed: 65, utility: 45 }
+    },
+    { 
+      id: 'FOUR', label: 'Four Barrel', ability: 'OMNI 4-Way Pulse', cost: 2500, icon: <Plus size={32} />,
+      stats: { power: 75, speed: 55, utility: 70 }
+    },
+    { 
+      id: 'EIGHT', label: 'Eight Barrel', ability: 'Hyper 8-Way Blast', cost: 5000, icon: <Compass size={32} />,
+      stats: { power: 90, speed: 50, utility: 95 }
+    },
+  ];
+
+  // Set initial index to current tank
+  useEffect(() => {
+    const idx = tanks.findIndex(t => t.id === currentTank);
+    if (idx !== -1) setCurrentIndex(idx);
+  }, [currentTank]);
+
+  const displayedTankInfo = tanks[currentIndex];
+  const stats = upgrades.tankStats[displayedTankInfo.id as TankModel];
+  const isUnlocked = upgrades.unlockedTanks.includes(displayedTankInfo.id as TankModel);
+
+  const nextTank = () => setCurrentIndex((prev) => (prev + 1) % tanks.length);
+  const prevTank = () => setCurrentIndex((prev) => (prev - 1 + tanks.length) % tanks.length);
+
+  const upgradeItems = [
+    { id: 'damage', label: 'Damage', icon: <Sword size={12} />, cost: (stats.damage - 19) * 100, current: stats.damage },
+    { id: 'speed', label: 'Speed', icon: <ZapIcon size={12} />, cost: Math.round((stats.speed - 2.9) * 500), current: stats.speed.toFixed(1) },
+    { id: 'cooldown', label: 'Reload', icon: <RotateCw size={12} />, cost: Math.round((501 - stats.cooldown) * 2), current: (1000 / stats.cooldown).toFixed(1) + ' r' },
+    { id: 'armor', label: 'Armor', icon: <ShieldCheck size={12} />, cost: (stats.armor - 99) * 5, current: stats.armor },
+    { id: 'autoAim', label: 'Auto Aim', icon: <RotateCw size={12} />, cost: 2000, current: stats.autoAim ? 'ON' : 'OFF', purchased: stats.autoAim },
+    { id: 'autoHeal', label: 'Auto Heal', icon: <ZapIcon size={12} />, cost: 3000, current: stats.autoHeal ? 'ON' : 'OFF', purchased: stats.autoHeal },
+    { id: 'autoFire', label: 'Auto Fire', icon: <Crosshair size={12} />, cost: 4000, current: stats.autoFire ? 'ON' : 'OFF', purchased: stats.autoFire },
+  ];
+
+  const StatBar = ({ label, value, color = "bg-orange-500" }: { label: string, value: number, color?: string }) => (
+    <div className="space-y-0.5">
+      <div className="flex justify-between items-center px-0.5">
+        <span className="text-[7px] font-black uppercase tracking-widest text-white/40">{label}</span>
+        <span className="text-[7px] font-black italic text-white">{value}%</span>
+      </div>
+      <div className="h-0.5 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
+        <motion.div 
+          initial={{ width: 0 }}
+          animate={{ width: `${value}%` }}
+          className={`h-full ${color} shadow-[0_0_10px_rgba(249,115,22,0.4)]`}
+        />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center relative overflow-hidden font-sans">
+      {/* Background Decorative Glows */}
+      <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
+        <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-orange-500/5 blur-[120px] rounded-full" />
+        <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-orange-500/5 blur-[120px] rounded-full" />
+      </div>
+
+      {/* Persistent Header - Absolute to save height */}
+      <div className="absolute top-0 left-0 w-full flex items-center justify-between p-3 sm:p-4 z-[100] pointer-events-none">
         <button 
           onClick={onBack} 
-          className="flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-4 py-2 rounded-xl border border-white/10"
+          className="flex items-center gap-2 text-white/40 hover:text-white transition-all bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto backdrop-blur-sm group"
         >
-          <ChevronLeft size={18} />
-          <span className="font-black uppercase tracking-widest text-xs">Menu</span>
+          <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+          <span className="font-black uppercase tracking-widest text-[10px] italic">Exit</span>
         </button>
 
-        <div className="flex bg-neutral-900 p-1 rounded-xl border border-white/5">
-          <button 
-            onClick={() => setActiveTab('TANKS')}
-            className={`px-6 py-2 rounded-lg font-black uppercase tracking-widest text-xs transition-all ${activeTab === 'TANKS' ? 'bg-orange-500 text-white' : 'text-white/40 hover:text-white'}`}
-          >
-            Tanks
-          </button>
-          <button 
-            onClick={() => setActiveTab('UPGRADES')}
-            className={`px-6 py-2 rounded-lg font-black uppercase tracking-widest text-xs transition-all ${activeTab === 'UPGRADES' ? 'bg-orange-500 text-white' : 'text-white/40 hover:text-white'}`}
-          >
-            Upgrades
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2 bg-orange-500/10 px-4 py-2 rounded-xl border border-orange-500/20">
-          <Coins className="text-orange-500" size={18} />
-          <span className="text-lg font-black text-white">{upgrades.credits}</span>
+        <div className="flex items-center gap-2 bg-neutral-900/80 px-4 py-1.5 rounded-full border border-white/10 pointer-events-auto backdrop-blur-sm shadow-xl">
+          <Coins className="text-orange-500" size={16} />
+          <span className="text-sm font-black text-white italic tracking-tighter">{upgrades.credits.toLocaleString()}</span>
         </div>
       </div>
 
-      <div className="w-full max-w-5xl my-auto">
-        <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tighter mb-4 italic text-center">
-          War <span className="text-orange-500">Garage</span>
-        </h2>
-        
-        <p className="text-center text-white/40 uppercase tracking-widest text-[10px] mb-8">
-          {activeTab === 'TANKS' ? 'Select your tactical platform' : `Customizing ${currentTank} Model`}
-        </p>
+      {/* Main Tactical Console */}
+      <div className="w-full h-full flex flex-col items-center justify-center px-4 sm:px-6">
+        <div className="relative w-full max-w-6xl h-[85vh] sm:h-[80vh] flex items-center">
+          {/* Navigation Arrows - Using larger hitboxes */}
+          <button 
+            onClick={prevTank}
+            className="absolute left-[-1.5rem] sm:left-[-3rem] z-[110] p-4 text-white/20 hover:text-orange-500 transition-all hover:scale-125"
+          >
+            <ChevronLeft size={48} strokeWidth={3} />
+          </button>
+          <button 
+            onClick={nextTank}
+            className="absolute right-[-1.5rem] sm:right-[-3rem] z-[110] p-4 text-white/20 hover:text-orange-500 transition-all hover:scale-125"
+          >
+            <ChevronRight size={48} strokeWidth={3} />
+          </button>
 
-        {activeTab === 'TANKS' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {tanks.map((tank) => {
-              const isUnlocked = upgrades.unlockedTanks.includes(tank.id as TankModel);
-              const isSelected = upgrades.selectedTank === tank.id;
-              const canAfford = upgrades.credits >= tank.cost;
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={displayedTankInfo.id}
+              initial={{ opacity: 0, scale: 0.98, filter: 'blur(10px)' }}
+              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, scale: 1.02, filter: 'blur(10px)' }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+              className="w-full h-full bg-neutral-900/40 border border-white/10 rounded-[2.5rem] flex flex-row p-3 sm:p-6 backdrop-blur-md relative overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)]"
+            >
+              {/* Internal Vignette */}
+              <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-black/40" />
 
-              return (
-                <div 
-                  key={tank.id}
-                  className={`relative bg-neutral-900 border-2 rounded-3xl p-6 transition-all ${isSelected ? 'border-orange-500 shadow-[0_0_30px_rgba(249,115,22,0.2)]' : 'border-white/5 hover:border-white/10'}`}
-                >
-                  <div className={`w-12 h-12 mx-auto mb-4 rounded-2xl flex items-center justify-center ${isSelected ? 'bg-orange-500 text-white' : 'bg-white/5 text-white/40'}`}>
-                    {tank.icon}
+              {/* Left Section: Platform Focus */}
+              <div className="flex-[1.1] flex flex-col h-full relative z-10 pr-3 sm:pr-6 border-r border-white/5">
+                {/* Status Bar */}
+                <div className="flex justify-between items-center mb-2">
+                   <div className="flex flex-col">
+                    <span className="text-[7px] font-black text-orange-500 uppercase tracking-[0.3em]">Operational Unit</span>
+                    <h3 className="text-base sm:text-2xl font-black text-white italic uppercase tracking-tighter leading-none mt-0.5">
+                      {displayedTankInfo.label}
+                    </h3>
                   </div>
-                  <h3 className="text-sm font-black text-white uppercase tracking-tighter text-center mb-1">{tank.label}</h3>
-                  <p className="text-[9px] text-orange-500 font-black uppercase tracking-widest text-center mb-6">{tank.ability}</p>
-                  
-                  <button
-                    disabled={(!isUnlocked && !canAfford) || tank.id === 'SOON'}
-                    onClick={() => onUpgrade(tank.id)}
-                    className={`w-full py-3 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all ${
-                      isSelected 
-                        ? 'bg-white text-black cursor-default' 
-                        : isUnlocked 
-                          ? 'bg-neutral-800 text-white hover:bg-neutral-700' 
-                          : canAfford && tank.id !== 'SOON'
-                            ? 'bg-orange-500 text-white hover:bg-orange-400' 
-                            : 'bg-neutral-800 text-white/20 cursor-not-allowed'
-                    }`}
-                  >
-                    {tank.id === 'SOON' ? 'Locked' : isSelected ? 'Selected' : isUnlocked ? 'Select' : `Buy (${tank.cost})`}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
-            {upgradeItems.map((item) => {
-              const purchased = (item as any).purchased;
-              const canAfford = upgrades.credits >= item.cost;
-              
-              return (
-                <div key={item.id} className="bg-neutral-900 border border-white/10 rounded-2xl p-5 flex items-center gap-5">
-                  <div className="p-3 bg-orange-500/20 rounded-xl text-orange-500">
-                    {item.icon}
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex justify-between items-center mb-2">
-                      <h3 className="text-xs font-black text-white uppercase tracking-widest">{item.label}</h3>
-                      <span className="text-[10px] text-white/40 font-black uppercase tracking-widest">{item.current}</span>
-                    </div>
+                  <div className="flex flex-col items-end gap-2">
                     <button
-                      disabled={purchased || !canAfford}
-                      onClick={() => onUpgrade(item.id)}
-                      className={`w-full py-2.5 rounded-lg font-black uppercase tracking-widest text-[10px] transition-all ${
-                        purchased
-                          ? 'bg-green-500/20 text-green-500 cursor-default'
-                          : canAfford 
-                            ? 'bg-orange-500 text-white hover:bg-orange-400' 
-                            : 'bg-neutral-800 text-white/20 cursor-not-allowed'
+                      disabled={displayedTankInfo.id === currentTank || (!isUnlocked && upgrades.credits < displayedTankInfo.cost)}
+                      onClick={(e) => { e.stopPropagation(); onUpgrade(displayedTankInfo.id); }}
+                      className={`group/btn relative px-3 py-1.5 rounded-md text-[8px] sm:text-[10px] font-black uppercase tracking-widest border transition-all flex items-center gap-2 ${
+                        displayedTankInfo.id === currentTank 
+                          ? 'bg-orange-500/10 text-orange-500 border-orange-500/30 cursor-default'
+                          : isUnlocked
+                            ? 'bg-white text-black hover:bg-orange-500 hover:text-white border-white'
+                            : upgrades.credits >= displayedTankInfo.cost
+                              ? 'bg-orange-500 text-white hover:bg-orange-400 border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.4)]'
+                              : 'bg-neutral-800 text-white/10 border-white/5 cursor-not-allowed'
                       }`}
                     >
-                      {purchased ? 'Maxed' : `Upgrade (${item.cost})`}
+                      {displayedTankInfo.id === currentTank && (
+                        <div className="w-1 h-1 bg-orange-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(249,115,22,1)]" />
+                      )}
+                      
+                      {displayedTankInfo.id === currentTank 
+                        ? 'Selected' 
+                        : isUnlocked 
+                          ? 'Select Unit' 
+                          : displayedTankInfo.cost}
+
+                      {!isUnlocked && upgrades.credits >= displayedTankInfo.cost && (
+                        <div className="absolute top-0 -inset-full h-full w-1/2 z-5 block transform -skew-x-12 bg-gradient-to-r from-transparent to-white/20 opacity-40 group-hover/btn:animate-shine" />
+                      )}
                     </button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+
+                {/* Platform Visualization */}
+                <div className="flex-1 flex items-center justify-center relative select-none cursor-grab active:cursor-grabbing">
+                  {/* Visual Background Accent */}
+                  <div className="absolute w-2/3 h-2/3 bg-orange-500/5 blur-[80px] rounded-full" />
+                  
+                  <motion.div 
+                    drag="x"
+                    dragConstraints={{ left: 0, right: 0 }}
+                    dragElastic={0.1}
+                    onDrag={(_, info) => {
+                      setModelRotation(prev => prev + info.delta.x * 0.5);
+                    }}
+                    className="z-10"
+                  >
+                    <TankModelViewer 
+                      model={displayedTankInfo.id} 
+                      rotation={modelRotation} 
+                    />
+                  </motion.div>
+
+                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 text-white/10">
+                    <Rotate3d size={10} />
+                    <span className="text-[6px] font-black uppercase tracking-[0.3em]">Drag to rotate unit</span>
+                  </div>
+                </div>
+
+                {/* Base Performance Indicators */}
+                <div className="space-y-2 mt-auto pb-4">
+                  <div className="grid grid-cols-3 gap-2 py-2 border-y border-white/5">
+                    <StatBar label="PWR" value={displayedTankInfo.stats.power} />
+                    <StatBar label="SPD" value={displayedTankInfo.stats.speed} />
+                    <StatBar label="UTIL" value={displayedTankInfo.stats.utility} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Section: Tuning Protocol */}
+              <div className="flex-1 flex flex-col h-full pl-3 sm:pl-6">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-1 h-3 bg-orange-500 rounded-full" />
+                    <h4 className="text-[7px] sm:text-[9px] font-black text-white/30 uppercase tracking-[0.3em]">Performance Tuning</h4>
+                  </div>
+                  <span className="text-[6px] sm:text-[8px] font-black text-white/10 uppercase tracking-widest">{displayedTankInfo.id}_MOD_A</span>
+                </div>
+
+                <div className={`grid grid-cols-1 gap-1 flex-1 overflow-y-auto pr-1 custom-scrollbar ${!isUnlocked ? 'opacity-10 grayscale pointer-events-none' : ''}`}>
+                  {upgradeItems.map((item) => {
+                    const purchased = (item as any).purchased;
+                    const canAfford = upgrades.credits >= item.cost;
+                    
+                    return (
+                      <div key={item.id} className="bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 rounded-lg p-2 flex items-center justify-between transition-all group/item">
+                        <div className="flex items-center gap-2.5">
+                          <div className={`p-1.5 rounded-md transition-colors ${purchased ? 'bg-green-500/10 text-green-500/60' : 'bg-neutral-800 text-orange-500/60 group-hover/item:text-orange-500'}`}>
+                            {React.cloneElement(item.icon as React.ReactElement, { size: 10 })}
+                          </div>
+                          <div>
+                            <p className="text-[8px] sm:text-[9px] font-black text-white/80 uppercase leading-none">{item.label}</p>
+                            <p className="text-[6px] text-white/20 font-black tracking-widest mt-0.5">{item.current}</p>
+                          </div>
+                        </div>
+                        
+                        <button
+                          disabled={purchased || !canAfford}
+                          onClick={(e) => { e.stopPropagation(); onUpgrade(item.id); }}
+                          className={`min-w-[50px] py-1.5 rounded-md font-black uppercase tracking-widest text-[7px] transition-all ${
+                            purchased
+                              ? 'bg-green-500/10 text-green-500 border border-green-500/20'
+                              : canAfford 
+                                ? 'bg-orange-500/20 text-orange-500 border border-orange-500/40 hover:bg-orange-500 hover:text-white' 
+                                : 'bg-white/[0.02] text-white/10'
+                          }`}
+                        >
+                          {purchased ? 'FULL' : `C:${item.cost}`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                
+                {!isUnlocked && (
+                  <div className="absolute inset-0 flex items-center justify-center p-8 pointer-events-none">
+                    <div className="flex flex-col items-center opacity-40">
+                      <Lock size={24} className="text-white/20 mb-2" />
+                      <p className="text-[8px] font-black text-white uppercase tracking-[0.4em]">Unit Connection Severed</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Profile Navigation Dots */}
+                <div className="flex justify-center gap-1.5 mt-3 py-1">
+                  {tanks.map((_, i) => (
+                    <div 
+                      key={i} 
+                      className={`h-0.5 rounded-full transition-all duration-500 ${currentIndex === i ? 'w-6 bg-orange-500' : 'w-1 bg-white/10'}`} 
+                    />
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );
@@ -1320,9 +1868,9 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       while (diff > Math.PI) diff -= Math.PI * 2;
       const newRotation = p.rotation + diff * 0.15 * dt;
 
-      // Auto-Rotate Barrel Logic
+      // Auto-Rotate Barrel Logic (Auto Aim)
       let barrelRotation = newRotation;
-      if (currentStats.autoRotateBarrel) {
+      if (currentStats.autoAim) {
         let nearestEnemy: any = null;
         let minDist = PLAYER_BULLET_RANGE;
         
@@ -1751,7 +2299,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         if (playerRef.current.lives && playerRef.current.lives > 1) {
           // Respawn
           playerRef.current.lives -= 1;
-          playerRef.current.health = TANK_HEALTH;
+          playerRef.current.health = playerRef.current.maxHealth;
           playerRef.current.x = 100;
           playerRef.current.y = 100;
           velocity.current = { x: 0, y: 0 };
@@ -2670,8 +3218,20 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
                     </div>
 
                     <button 
-                      onClick={() => { window.close(); }}
+                      onClick={() => {
+                        if (confirm('WARNING: THIS WILL PERMANENTLY ERASE ALL COMBAT DATA AND RESTART PROTOCOL. PROCEED?')) {
+                          localStorage.clear();
+                          window.location.reload();
+                        }
+                      }}
                       className="w-full py-2 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[9px] transition-colors"
+                    >
+                      Purge Data (Reset Game)
+                    </button>
+
+                    <button 
+                      onClick={() => { window.close(); }}
+                      className="w-full py-2 text-white/20 hover:text-white font-black uppercase tracking-widest text-[9px] transition-colors"
                     >
                       Terminate Protocol
                     </button>
@@ -2727,7 +3287,46 @@ const GameOver = ({ onRestart, type }: { onRestart: () => void; type: 'VICTORY' 
 );
 
 export default function App() {
-  const [gameState, setGameState] = useState<GameState>('MENU');
+  const [gameState, setGameState] = useState<GameState>('INTRO');
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => {
+    const saved = localStorage.getItem('war-tank-profile');
+    return saved ? JSON.parse(saved) : { username: '' };
+  });
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [user] = useAuthState(auth);
+
+  // Sync with Firestore
+  useEffect(() => {
+    if (!user) return;
+    const unsub = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data.username) {
+          const profile = { username: data.username, profilePic: data.profilePic };
+          setUserProfile(profile);
+          localStorage.setItem('war-tank-profile', JSON.stringify(profile));
+        }
+        if (data.stats) {
+          setUpgrades(data.stats);
+          localStorage.setItem('war-tank-upgrades', JSON.stringify(data.stats));
+        }
+        if (data.settings) {
+          setSettings(data.settings);
+          localStorage.setItem('war-tank-settings', JSON.stringify(data.settings));
+        }
+      } else {
+        // Initial sync to cloud if they just signed in
+        setDoc(doc(db, 'users', user.uid), { 
+          ...userProfile, 
+          stats: upgrades, 
+          settings: settings,
+          updatedAt: new Date().toISOString() 
+        }, { merge: true });
+      }
+    });
+    return () => unsub();
+  }, [user]);
+
   const [showTutorial, setShowTutorial] = useState(false);
   const [stage, setStage] = useState(1);
   const [maxStage, setMaxStage] = useState(1);
@@ -2750,10 +3349,10 @@ export default function App() {
     unlockedTanks: ['BASIC'],
     selectedTank: 'BASIC',
     tankStats: {
-      BASIC: { damage: 20, speed: 3, cooldown: 500, armor: 100, autoFire: false, autoHeal: false, autoRotateBarrel: false },
-      DUAL: { damage: 25, speed: 3.2, cooldown: 450, armor: 150, autoFire: false, autoHeal: false, autoRotateBarrel: false },
-      FOUR: { damage: 30, speed: 2.8, cooldown: 400, armor: 200, autoFire: false, autoHeal: false, autoRotateBarrel: false },
-      EIGHT: { damage: 35, speed: 2.5, cooldown: 350, armor: 300, autoFire: false, autoHeal: false, autoRotateBarrel: false },
+      BASIC: { damage: 20, speed: 3, cooldown: 500, armor: 100, autoFire: false, autoHeal: false, autoAim: false },
+      DUAL: { damage: 25, speed: 3.2, cooldown: 450, armor: 150, autoFire: false, autoHeal: false, autoAim: false },
+      FOUR: { damage: 30, speed: 2.8, cooldown: 400, armor: 200, autoFire: false, autoHeal: false, autoAim: false },
+      EIGHT: { damage: 35, speed: 2.5, cooldown: 350, armor: 300, autoFire: false, autoHeal: false, autoAim: false },
     },
     difficultyProgress: {
       EASY: 1,
@@ -2792,13 +3391,27 @@ export default function App() {
     }
   }, []);
 
-  // Check for first-time tutorial
+  // Check for first-time cinematic
   useEffect(() => {
-    const hasSeenTutorial = localStorage.getItem('war-tank-tutorial-seen');
-    if (!hasSeenTutorial) {
-      setShowTutorial(true);
+    const hasSeenIntro = localStorage.getItem('war-tank-intro-seen');
+    if (hasSeenIntro) {
+      if (!userProfile.username) {
+        setShowOnboarding(true);
+      }
+      setGameState('MENU');
     }
-  }, []);
+  }, [userProfile.username]);
+
+  const completeIntro = () => {
+    const hasSeenIntro = localStorage.getItem('war-tank-intro-seen');
+    if (!hasSeenIntro) {
+      localStorage.setItem('war-tank-intro-seen', 'true');
+    }
+    if (!userProfile.username) {
+      setShowOnboarding(true);
+    }
+    setGameState('MENU');
+  };
 
   const completeTutorial = () => {
     localStorage.setItem('war-tank-tutorial-seen', 'true');
@@ -2812,14 +3425,20 @@ export default function App() {
     setStage(currentProgress);
   }, [settings.difficulty]);
 
-  // Save persistence
+  // Save persistence + cloud sync
   useEffect(() => {
     localStorage.setItem('war-tank-upgrades', JSON.stringify(upgrades));
-  }, [upgrades]);
+    if (user) {
+      setDoc(doc(db, 'users', user.uid), { stats: upgrades, updatedAt: new Date().toISOString() }, { merge: true });
+    }
+  }, [upgrades, user]);
 
   useEffect(() => {
     localStorage.setItem('war-tank-settings', JSON.stringify(settings));
-  }, [settings]);
+    if (user) {
+      setDoc(doc(db, 'users', user.uid), { settings: settings, updatedAt: new Date().toISOString() }, { merge: true });
+    }
+  }, [settings, user]);
 
   const handleUpgrade = (type: string) => {
     setUpgrades(prev => {
@@ -2853,7 +3472,7 @@ export default function App() {
           next.credits -= cost;
         }
       } else if (type === 'autoFire') {
-        cost = 2000;
+        cost = 4000;
         if (prev.credits >= cost && !stats.autoFire) {
           stats.autoFire = true;
           next.credits -= cost;
@@ -2864,10 +3483,10 @@ export default function App() {
           stats.autoHeal = true;
           next.credits -= cost;
         }
-      } else if (type === 'autoRotateBarrel') {
-        cost = 4000;
-        if (prev.credits >= cost && !stats.autoRotateBarrel) {
-          stats.autoRotateBarrel = true;
+      } else if (type === 'autoAim') {
+        cost = 2000;
+        if (prev.credits >= cost && !stats.autoAim) {
+          stats.autoAim = true;
           next.credits -= cost;
         }
       } else if (['BASIC', 'DUAL', 'FOUR', 'EIGHT'].includes(type)) {
@@ -3046,6 +3665,10 @@ export default function App() {
       </AnimatePresence>
 
       <AnimatePresence mode="wait">
+        {gameState === 'INTRO' && (
+          <IntroCinematic onComplete={completeIntro} />
+        )}
+
         {gameState === 'MENU' && (
           <motion.div key="menu" exit={{ opacity: 0 }}>
             <MainMenu 
@@ -3062,6 +3685,8 @@ export default function App() {
             <OptionsMenu 
               settings={settings} 
               setSettings={setSettings} 
+              userProfile={userProfile}
+              setUserProfile={setUserProfile}
               onBack={() => setGameState('MENU')} 
             />
           </motion.div>
@@ -3143,6 +3768,129 @@ export default function App() {
 
       <AnimatePresence>
         {showTutorial && <TutorialOverlay onComplete={completeTutorial} />}
+      </AnimatePresence>
+
+      {/* Onboarding Overlay */}
+      <AnimatePresence>
+        {showOnboarding && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[300] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-4 sm:p-8"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0, y: 30 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              className="w-full max-w-5xl bg-neutral-900 border border-white/10 rounded-[40px] overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh]"
+            >
+              {/* Left Side: Onboarding Content */}
+              <div className="flex-1 p-8 sm:p-12 flex flex-col justify-center text-center md:text-left space-y-8">
+                <div className="space-y-4">
+                  <div className="w-20 h-20 bg-orange-500 rounded-3xl flex items-center justify-center text-white shadow-[0_0_40px_rgba(249,115,22,0.5)] border-2 border-white/10 mx-auto md:mx-0 rotate-3">
+                    <User size={40} />
+                  </div>
+                  <div>
+                    <h2 className="text-4xl sm:text-5xl font-black text-white uppercase italic tracking-tighter leading-none">Commander <span className="text-orange-500">ID</span></h2>
+                    <p className="text-white/40 text-[10px] uppercase tracking-[0.3em] font-black mt-3">Personnel Registration Section</p>
+                  </div>
+                  <p className="text-white/60 text-[12px] uppercase tracking-widest font-bold leading-relaxed max-w-sm mx-auto md:mx-0">
+                    Before joining the frontlines, you must establish your tactical identity.
+                  </p>
+                </div>
+
+                <div className="space-y-4 max-w-sm mx-auto md:mx-0">
+                  <div className="space-y-2">
+                    <label className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] px-2 block">Enter Combat Name</label>
+                    <input 
+                      type="text"
+                      value={userProfile.username}
+                      onChange={(e) => {
+                        const newName = e.target.value;
+                        setUserProfile({ ...userProfile, username: newName });
+                      }}
+                      placeholder="COMM_NAME_HERE"
+                      className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white font-black uppercase tracking-widest text-sm outline-none focus:border-orange-500 focus:bg-white/10 transition-all font-mono"
+                      autoFocus
+                    />
+                  </div>
+                  
+                  <button 
+                    disabled={!userProfile.username.trim()}
+                    onClick={() => {
+                      const profile = { ...userProfile, username: userProfile.username.trim() };
+                      localStorage.setItem('war-tank-profile', JSON.stringify(profile));
+                      setShowOnboarding(false);
+                      if (user) {
+                        setDoc(doc(db, 'users', user.uid), profile, { merge: true });
+                      }
+                    }}
+                    className="w-full py-5 bg-orange-500 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-[0_10px_40px_rgba(249,115,22,0.4)] hover:bg-orange-400 disabled:opacity-20 disabled:grayscale disabled:cursor-not-allowed transition-all active:scale-95 group"
+                  >
+                    Confirm Registration <ArrowRight size={16} className="inline ml-2 group-hover:translate-x-1 transition-transform" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Side: Account Sync / Recovery */}
+              <div className="md:w-[400px] bg-white/5 p-8 sm:p-12 border-t md:border-t-0 md:border-l border-white/5 flex flex-col justify-center items-center text-center space-y-8">
+                <div className="space-y-4">
+                  <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400 mx-auto border border-blue-500/30">
+                    <RotateCw size={30} />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">Existing <span className="text-blue-500">Commander?</span></h3>
+                    <p className="text-white/40 text-[9px] uppercase tracking-widest font-black mt-2">Account Recovery Protocol</p>
+                  </div>
+                  <p className="text-white/60 text-[10px] uppercase tracking-widest font-bold leading-relaxed">
+                    If you have participated in this conflict before, sign in to restore your rank, credits, and hangar.
+                  </p>
+                </div>
+
+                {!user ? (
+                  <button 
+                    onClick={async () => {
+                      const provider = new GoogleAuthProvider();
+                      try {
+                        await signInWithPopup(auth, provider);
+                        // The useEffect in App will handle closing onboarding if user data is found
+                        // But we also want to explicitly close if they sign in here
+                      } catch (err) {
+                        console.error("Sign in failed", err);
+                      }
+                    }}
+                    className="w-full py-5 bg-white text-black font-black uppercase tracking-widest text-xs rounded-2xl flex items-center justify-center gap-3 hover:bg-neutral-200 transition-all active:scale-95 shadow-xl"
+                  >
+                    <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
+                      <RotateCw size={14} className="text-white" />
+                    </div>
+                    Sign In with Google
+                  </button>
+                ) : (
+                  <div className="w-full p-4 bg-green-500/10 border border-green-500/20 rounded-3xl space-y-4">
+                    <div className="flex flex-col items-center gap-2">
+                      <ShieldCheck size={32} className="text-green-500" />
+                      <div>
+                        <p className="text-green-500 font-black text-[10px] uppercase tracking-widest">Identity Verified</p>
+                        <p className="text-white/60 text-[8px] font-bold truncate max-w-[200px]">{user.email}</p>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => {
+                        setShowOnboarding(false);
+                      }}
+                      className="w-full py-3 bg-green-500 text-white font-black uppercase tracking-widest text-[9px] rounded-xl hover:bg-green-400 transition-colors"
+                    >
+                      Continue with Account
+                    </button>
+                  </div>
+                )}
+                
+                <p className="text-white/20 text-[8px] uppercase tracking-widest font-black absolute bottom-8">Secure Connection Active</p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
       </AnimatePresence>
     </div>
   );

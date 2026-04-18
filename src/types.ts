@@ -1,4 +1,4 @@
-export type GameState = 'MENU' | 'OPTIONS' | 'PLAYING' | 'GAMEOVER' | 'VICTORY' | 'LEVEL_SELECT' | 'GARAGE';
+export type GameState = 'INTRO' | 'MENU' | 'OPTIONS' | 'PLAYING' | 'GAMEOVER' | 'VICTORY' | 'LEVEL_SELECT' | 'GARAGE';
 
 export type TankModel = 'BASIC' | 'DUAL' | 'FOUR' | 'EIGHT';
 
@@ -9,7 +9,13 @@ export interface TankUpgrades {
   armor: number;
   autoFire: boolean;
   autoHeal: boolean;
-  autoRotateBarrel: boolean;
+  autoAim: boolean;
+}
+
+export interface UserProfile {
+  username: string;
+  profilePic?: string;
+  uid?: string;
 }
 
 export interface PlayerUpgrades {

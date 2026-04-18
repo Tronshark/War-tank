@@ -1,0 +1,43 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Information about the user and their game progress.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "description": "The chosen username." },
+        "profilePic": { "type": "string", "description": "URL to the profile picture." },
+        "stats": { "$ref": "PlayerUpgrades" },
+        "settings": { "$ref": "GameSettings" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username"]
+    },
+    "PlayerUpgrades": {
+      "title": "Player Upgrades",
+      "type": "object",
+      "properties": {
+        "credits": { "type": "number" },
+        "unlockedTanks": { "type": "array", "items": { "type": "string" } },
+        "selectedTank": { "type": "string" },
+        "tankStats": { "type": "object" },
+        "difficultyProgress": { "type": "object" }
+      }
+    },
+    "GameSettings": {
+      "title": "Game Settings",
+      "type": "object",
+      "properties": {
+        "volume": { "type": "number" },
+        "quality": { "type": "string" },
+        "difficulty": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile and game data."
+    }
+  }
+}
