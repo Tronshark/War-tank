@@ -10,6 +10,9 @@ export interface TankUpgrades {
   autoFire: boolean;
   autoHeal: boolean;
   autoAim: boolean;
+  autoFirePurchased: boolean;
+  autoHealPurchased: boolean;
+  autoAimPurchased: boolean;
 }
 
 export interface UserProfile {
@@ -37,6 +40,7 @@ export interface GameSettings {
   fireButtonSize: number;
   fireButtonOpacity: number;
   fireButtonPosition: { x: number; y: number };
+  tankAnchor: { x: number; y: number };
   difficulty: Difficulty;
   hapticIntensity: number;
 }

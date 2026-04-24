@@ -31,10 +31,10 @@ import {
   X,
   Target,
   MoveHorizontal,
+  Move,
   Plus,
   Compass,
   Smartphone,
-  Rotate3d,
   User
 } from 'lucide-react';
 
@@ -71,49 +71,64 @@ const TankModelViewer = ({ model, rotation }: { model: string; rotation: number 
         animate={{ rotateX: 30 }}
         className="relative w-24 h-24"
       >
-        {/* Chassis - Main Body */}
-        <div 
-          className="absolute inset-0 bg-neutral-800 border-2 border-orange-500/30 rounded-xl"
-          style={{ transform: 'translateZ(0px)', transformStyle: 'preserve-3d' }}
-        >
-          {/* Top Plate */}
-          <div className="absolute inset-0 bg-neutral-800 border-b-4 border-black/60 rounded-xl" style={{ transform: 'translateZ(12px)' }} />
-          {/* Side Tracks */}
-          <div className="absolute -left-5 top-1 bottom-1 w-5 bg-black border border-white/10 rounded-l-lg" style={{ transform: 'translateZ(6px) rotateY(-90deg)', transformOrigin: 'right' }} />
-          <div className="absolute -right-5 top-1 bottom-1 w-5 bg-black border border-white/10 rounded-r-lg" style={{ transform: 'translateZ(6px) rotateY(90deg)', transformOrigin: 'left' }} />
-        </div>
+        {/* Container for orientation correction - Rotates the entire tank to point right */}
+        <div style={{ transform: 'rotateZ(90deg)', transformStyle: 'preserve-3d' }} className="w-full h-full relative">
+          {/* Chassis - Main Body (Container only, removed background to hide bottom) */}
+          <div 
+            className="absolute inset-0 bg-transparent"
+            style={{ transform: 'translateZ(0px)', transformStyle: 'preserve-3d' }}
+          >
+            
+            {/* Top Plate */}
+            <div className="absolute inset-0 bg-neutral-800 border-b-4 border-black/60 rounded-xl" style={{ transform: 'translateZ(12px)' }}>
+              {/* Logo Emblem */}
+              <div className="absolute inset-0 flex items-center justify-center opacity-40 mix-blend-overlay">
+                <svg viewBox="0 0 100 100" className="w-8 h-8 rotate-90">
+                  <rect x="20" y="35" width="60" height="30" rx="4" fill="#f97316" />
+                  <circle cx="50" cy="50" r="12" fill="#ea580c" />
+                  <rect x="50" y="47" width="30" height="6" rx="2" fill="#1c1917" />
+                </svg>
+              </div>
+            </div>
+            {/* Side Tracks */}
+            <div className="absolute -left-5 top-1 bottom-1 w-5 bg-black border border-white/10 rounded-l-lg" style={{ transform: 'translateZ(6px) rotateY(-90deg)', transformOrigin: 'right' }} />
+            <div className="absolute -right-5 top-1 bottom-1 w-5 bg-black border border-white/10 rounded-r-lg" style={{ transform: 'translateZ(6px) rotateY(90deg)', transformOrigin: 'left' }} />
+          </div>
 
-        {/* Turret */}
-        <div 
-          style={{ transformStyle: 'preserve-3d', transform: 'translateZ(18px)' }}
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-neutral-700 border-2 border-orange-500/50 rounded-lg shadow-2xl"
-        >
-          {/* Top of Turret */}
-          <div className="absolute inset-0 bg-neutral-700 border-b-2 border-black/40 rounded-lg" style={{ transform: 'translateZ(10px)' }} />
-          
-          {/* Barrels */}
-          {getBarrels().map((b, i) => (
-            <div 
-              key={i}
-              className="absolute left-1/2 top-1/2 w-2.5 h-16 bg-gradient-to-t from-orange-700 via-orange-500 to-orange-400 border border-black/40 rounded-full"
-              style={{ 
-                transform: `translate(-50%, -50%) translate3d(${b.x}px, ${b.y}px, ${b.z}px) rotateZ(${b.rot || 0}deg)`,
-                boxShadow: b.y < 0 ? '0 -15px 30px rgba(249,115,22,0.5)' : 'none'
-              }}
-            />
-          ))}
+          {/* Turret */}
+          <div 
+            style={{ transformStyle: 'preserve-3d', transform: 'translateZ(18px)' }}
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-neutral-700 border-2 border-orange-500/50 rounded-lg shadow-2xl"
+          >
+            {/* Top of Turret */}
+            <div className="absolute inset-0 bg-neutral-700 border-b-2 border-black/40 rounded-lg" style={{ transform: 'translateZ(10px)' }}>
+              {/* Turret Logo */}
+              <div className="absolute inset-0 flex items-center justify-center scale-50 opacity-60">
+                <svg viewBox="0 0 100 100" className="w-12 h-12 rotate-[-90deg]">
+                  <rect x="20" y="35" width="60" height="30" rx="4" fill="#f97316" />
+                  <circle cx="50" cy="50" r="10" fill="#ea580c" />
+                </svg>
+              </div>
+            </div>
+            
+            {/* Barrels */}
+            {getBarrels().map((b, i) => (
+              <div 
+                key={i}
+                className="absolute left-1/2 top-1/2 w-2.5 h-16 bg-gradient-to-t from-orange-700 via-orange-500 to-orange-400 border border-black/40 rounded-full"
+                style={{ 
+                  transform: `translate(-50%, -50%) translate3d(${b.x}px, ${b.y}px, ${b.z}px) rotateZ(${b.rot || 0}deg)`,
+                  boxShadow: b.y < 0 ? '0 -15px 30px rgba(249,115,22,0.5)' : 'none'
+                }}
+              />
+            ))}
+          </div>
         </div>
-
-        {/* Shadow */}
-        <div 
-          className="absolute inset-0 bg-black/60 blur-2xl translate-y-16 rounded-full scale-150"
-          style={{ transform: 'translateZ(-60px) rotateX(90deg)' }}
-        />
       </motion.div>
     </div>
   );
 };
-import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle, TankModel, PowerUp, Flight, UserProfile } from './types';
+import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle, TankModel, PowerUp, Flight, UserProfile, TankUpgrades } from './types';
 import { soundManager } from './services/soundService';
 import { StatusBar, StatusBarAnimation } from '@capacitor/status-bar';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
@@ -229,69 +244,270 @@ const FloatingControls = ({ settings, onMove, onFireChange }: {
   const joystickTouchId = useRef<number | null>(null);
   const fireTouchId = useRef<number | null>(null);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      const touch = e.changedTouches[i];
-      const isLeft = touch.clientX < window.innerWidth / 2;
+  const getPosInPixels = (pos: { x: number, y: number }) => {
+    return {
+      x: (pos.x / 100) * window.innerWidth,
+      y: (pos.y / 100) * window.innerHeight
+    };
+  };
 
-      if (isLeft && joystickTouchId.current === null) {
-        joystickTouchId.current = touch.identifier;
-        setJoystick({
-          active: true,
-          base: { x: touch.clientX, y: touch.clientY },
-          knob: { x: 0, y: 0 }
-        });
-      } else if (!isLeft && fireTouchId.current === null) {
-        fireTouchId.current = touch.identifier;
-        setIsFiring(true);
-        onFireChange(true);
-      }
+  const handlePointerDown = (e: React.PointerEvent) => {
+    // Only handle if touch started on the overlay itself, not children UI
+    if (e.target !== e.currentTarget) return;
+
+    const joystickPx = getPosInPixels(settings.joystickPosition);
+    const firePx = getPosInPixels(settings.fireButtonPosition);
+
+    const distToJoystick = Math.sqrt(Math.pow(e.clientX - joystickPx.x, 2) + Math.pow(e.clientY - joystickPx.y, 2));
+    const distToFire = Math.sqrt(Math.pow(e.clientX - firePx.x, 2) + Math.pow(e.clientY - firePx.y, 2));
+
+    // Joystick: If touched within range or left half (to keep it easy)
+    if (joystickTouchId.current === null && (distToJoystick < settings.joystickSize || e.clientX < window.innerWidth / 2)) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      joystickTouchId.current = e.pointerId;
+      setJoystick({
+        active: true,
+        base: joystickPx,
+        knob: { x: 0, y: 0 }
+      });
+      
+      // Initial move if touched away from center
+      const dx = e.clientX - joystickPx.x;
+      const dy = e.clientY - joystickPx.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const maxRadius = settings.joystickSize / 2;
+      const clampedDist = Math.min(dist, maxRadius);
+      const moveX = dist > 0 ? (dx / dist) * clampedDist : 0;
+      const moveY = dist > 0 ? (dy / dist) * clampedDist : 0;
+      
+      setJoystick(prev => prev ? { ...prev, knob: { x: moveX, y: moveY } } : null);
+      onMove({ x: moveX / maxRadius, y: moveY / maxRadius });
+    } 
+    // Fire Button: If touched within range or right half
+    else if (fireTouchId.current === null && (distToFire < settings.fireButtonSize || e.clientX >= window.innerWidth / 2)) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      fireTouchId.current = e.pointerId;
+      setIsFiring(true);
+      onFireChange(true);
     }
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      const touch = e.changedTouches[i];
-      if (touch.identifier === joystickTouchId.current && joystick) {
-        let dx = touch.clientX - joystick.base.x;
-        let dy = touch.clientY - joystick.base.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const maxRadius = settings.joystickSize / 2;
-        
-        if (dist > maxRadius) {
-          dx = (dx / dist) * maxRadius;
-          dy = (dy / dist) * maxRadius;
-        }
-        
-        setJoystick(prev => prev ? { ...prev, knob: { x: dx, y: dy } } : null);
-        onMove({ x: dx / maxRadius, y: dy / maxRadius });
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (e.pointerId === joystickTouchId.current) {
+      const joystickPx = getPosInPixels(settings.joystickPosition);
+      let dx = e.clientX - joystickPx.x;
+      let dy = e.clientY - joystickPx.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const maxRadius = settings.joystickSize / 2;
+      
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
       }
+      
+      setJoystick(prev => prev ? { ...prev, knob: { x: dx, y: dy } } : null);
+      onMove({ x: dx / maxRadius, y: dy / maxRadius });
     }
   };
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      const touch = e.changedTouches[i];
-      if (touch.identifier === joystickTouchId.current) {
-        joystickTouchId.current = null;
-        setJoystick(null);
-        onMove({ x: 0, y: 0 });
-      } else if (touch.identifier === fireTouchId.current) {
-        fireTouchId.current = null;
-        setIsFiring(false);
-        onFireChange(false);
-      }
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (e.pointerId === joystickTouchId.current) {
+      joystickTouchId.current = null;
+      setJoystick(null);
+      onMove({ x: 0, y: 0 });
+    } else if (e.pointerId === fireTouchId.current) {
+      fireTouchId.current = null;
+      setIsFiring(false);
+      onFireChange(false);
     }
   };
+
+  const joystickPx = getPosInPixels(settings.joystickPosition);
+  const firePx = getPosInPixels(settings.fireButtonPosition);
 
   return (
     <div 
       className="absolute inset-0 z-40 touch-none select-none"
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
-    />
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onPointerLeave={handlePointerUp}
+    >
+      {/* Joystick Visual */}
+      <div 
+        className="absolute rounded-full border-2 border-white/10 bg-white/5 backdrop-blur-sm transition-opacity"
+        style={{
+          width: settings.joystickSize,
+          height: settings.joystickSize,
+          left: joystickPx.x,
+          top: joystickPx.y,
+          transform: 'translate(-50%, -50%)',
+          opacity: joystick ? settings.joystickOpacity : settings.joystickOpacity * 0.3,
+          pointerEvents: 'none'
+        }}
+      >
+        <motion.div 
+          className="absolute bg-orange-500 rounded-full shadow-[0_0_20px_rgba(249,115,22,0.4)]"
+          style={{
+            width: settings.joystickSize * 0.4,
+            height: settings.joystickSize * 0.4,
+            left: '50%',
+            top: '50%',
+            marginLeft: -(settings.joystickSize * 0.2),
+            marginTop: -(settings.joystickSize * 0.2),
+            x: joystick?.knob.x || 0,
+            y: joystick?.knob.y || 0
+          }}
+        />
+      </div>
+
+      {/* Fire Button Visual */}
+      <div 
+        className={`absolute rounded-full border-2 flex items-center justify-center transition-all ${isFiring ? 'border-orange-500 bg-orange-500/40 scale-90' : 'border-white/10 bg-white/5'}`}
+        style={{
+          width: settings.fireButtonSize,
+          height: settings.fireButtonSize,
+          left: firePx.x,
+          top: firePx.y,
+          transform: 'translate(-50%, -50%)',
+          opacity: settings.fireButtonOpacity,
+          pointerEvents: 'none'
+        }}
+      >
+        <Crosshair size={settings.fireButtonSize * 0.4} className={`${isFiring ? 'text-white' : 'text-orange-500/50'}`} />
+      </div>
+    </div>
+  );
+};
+
+const ControlCalibrator = ({ settings, setSettings, onSave }: { 
+  settings: GameSettings; 
+  setSettings: (s: GameSettings) => void; 
+  onSave: () => void;
+}) => {
+  const [activeElement, setActiveElement] = useState<'joystick' | 'fire' | 'tank' | null>(null);
+  const pointers = useRef<Map<number, { x: number, y: number }>>(new Map());
+  const initialDist = useRef<number | null>(null);
+  const initialSize = useRef<number>(150);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2 && activeElement && activeElement !== 'tank') {
+      const pts = Array.from(pointers.current.values()) as { x: number, y: number }[];
+      initialDist.current = Math.sqrt(Math.pow(pts[0].x - pts[1].x, 2) + Math.pow(pts[0].y - pts[1].y, 2));
+      initialSize.current = activeElement === 'joystick' ? settings.joystickSize : settings.fireButtonSize;
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!pointers.current.has(e.pointerId) || !activeElement) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.current.size === 1 && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const pctX = ((e.clientX - rect.left) / rect.width) * 100;
+      const pctY = ((e.clientY - rect.top) / rect.height) * 100;
+      const boundedX = Math.max(0, Math.min(100, pctX));
+      const boundedY = Math.max(0, Math.min(100, pctY));
+
+      if (activeElement === 'joystick') setSettings({ ...settings, joystickPosition: { x: boundedX, y: boundedY } });
+      else if (activeElement === 'fire') setSettings({ ...settings, fireButtonPosition: { x: boundedX, y: boundedY } });
+      else if (activeElement === 'tank') setSettings({ ...settings, tankAnchor: { x: boundedX, y: boundedY } });
+    }
+
+    if (pointers.current.size === 2 && initialDist.current !== null && activeElement !== 'tank') {
+      const pts = Array.from(pointers.current.values()) as { x: number, y: number }[];
+      const currentDist = Math.sqrt(Math.pow(pts[0].x - pts[1].x, 2) + Math.pow(pts[0].y - pts[1].y, 2));
+      const scale = currentDist / initialDist.current;
+      const newSize = Math.max(50, Math.min(400, initialSize.current * scale));
+      if (activeElement === 'joystick') setSettings({ ...settings, joystickSize: newSize });
+      else if (activeElement === 'fire') setSettings({ ...settings, fireButtonSize: newSize });
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) initialDist.current = null;
+  };
+
+  return (
+    <div ref={containerRef} className="fixed inset-0 z-[300] bg-black/95 backdrop-blur-xl overflow-hidden touch-none" onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp}>
+      <div className="absolute inset-y-0 left-1/2 w-[1px] bg-white/5 z-0" />
+      <div className="absolute inset-x-0 top-1/2 h-[1px] bg-white/5 z-0" />
+      
+      <div className="absolute top-1/2 left-1/4 -translate-y-1/2 text-white/5 font-black text-6xl uppercase tracking-tighter select-none pointer-events-none text-center">Controls<br/>Zone</div>
+      <div className="absolute top-1/2 left-3/4 -translate-y-1/2 text-white/5 font-black text-6xl uppercase tracking-tighter select-none pointer-events-none text-center">Combat<br/>Zone</div>
+
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 z-[310]">
+        <div className="bg-neutral-900/95 p-2 px-4 rounded-2xl border border-white/10 shadow-2xl flex items-center gap-4">
+          <button 
+            onClick={(e) => { 
+              e.stopPropagation();
+              setSettings({ 
+                ...settings, 
+                joystickSize: 150, joystickOpacity: 0.7, joystickPosition: { x: 25, y: 75 },
+                fireButtonSize: 100, fireButtonOpacity: 0.7, fireButtonPosition: { x: 80, y: 70 },
+                tankAnchor: { x: 50, y: 50 }
+              });
+              setActiveElement(null);
+            }}
+            className="py-1.5 px-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[8px] rounded-lg border border-white/10 hover:bg-white/10 transition-colors"
+          >
+            Reset
+          </button>
+          <button 
+            onClick={(e) => { e.stopPropagation(); onSave(); setActiveElement(null); }}
+            className="py-1.5 px-4 bg-orange-500 text-white font-black uppercase tracking-widest text-[8px] rounded-lg shadow-lg hover:bg-orange-400 transition-colors"
+          >
+            Save & Exit
+          </button>
+        </div>
+
+        <AnimatePresence>
+          {activeElement && (
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="bg-neutral-900/95 p-3 rounded-xl border border-white/10 shadow-xl w-48 space-y-2 text-center">
+              <span className="text-[7px] text-white/40 uppercase font-black tracking-widest block">
+                {activeElement === 'joystick' ? 'Joystick' : activeElement === 'fire' ? 'Fire' : 'Tank'} Settings
+              </span>
+              {(activeElement === 'joystick' || activeElement === 'fire') && (
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center text-[7px] text-orange-500 font-bold">
+                    <span>Opacity</span>
+                    <span>{Math.round((activeElement === 'joystick' ? settings.joystickOpacity : settings.fireButtonOpacity) * 100)}%</span>
+                  </div>
+                  <input type="range" min="0.1" max="1" step="0.1" value={activeElement === 'joystick' ? settings.joystickOpacity : settings.fireButtonOpacity} onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    if (activeElement === 'joystick') setSettings({ ...settings, joystickOpacity: val });
+                    else setSettings({ ...settings, fireButtonOpacity: val });
+                  }} onPointerDown={(e) => e.stopPropagation()} className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500" />
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <div className={`absolute border-2 rounded-full flex flex-col items-center justify-center transition-all ${activeElement === 'joystick' ? 'border-orange-500 bg-orange-500/20 z-20 scale-105 shadow-[0_0_30px_rgba(249,115,22,0.4)]' : 'border-white/10 bg-white/5 z-10'}`} style={{ width: settings.joystickSize, height: settings.joystickSize, left: `${settings.joystickPosition.x}%`, top: `${settings.joystickPosition.y}%`, transform: 'translate(-50%, -50%)', opacity: settings.joystickOpacity, touchAction: 'none' }} onPointerDown={(e) => { e.stopPropagation(); setActiveElement('joystick'); handlePointerDown(e); }} onPointerMove={handlePointerMove}>
+        <div className="w-1/3 h-1/3 bg-orange-500/50 rounded-full" />
+        <span className={`absolute -top-6 text-[7px] font-black uppercase tracking-widest whitespace-nowrap transition-colors ${activeElement === 'joystick' ? 'text-orange-500' : 'text-white/40'}`}>Joystick Position</span>
+      </div>
+
+      <div className={`absolute border-2 rounded-full flex flex-col items-center justify-center transition-all ${activeElement === 'fire' ? 'border-orange-500 bg-orange-500/20 z-20 scale-105 shadow-[0_0_30px_rgba(249,115,22,0.4)]' : 'border-white/10 bg-white/5 z-10'}`} style={{ width: settings.fireButtonSize, height: settings.fireButtonSize, left: `${settings.fireButtonPosition.x}%`, top: `${settings.fireButtonPosition.y}%`, transform: 'translate(-50%, -50%)', opacity: settings.fireButtonOpacity, touchAction: 'none' }} onPointerDown={(e) => { e.stopPropagation(); setActiveElement('fire'); handlePointerDown(e); }} onPointerMove={handlePointerMove}>
+        <Crosshair size={settings.fireButtonSize * 0.4} className={`transition-colors ${activeElement === 'fire' ? 'text-orange-500' : 'text-orange-500/30'}`} />
+        <span className={`absolute -top-6 text-[7px] font-black uppercase tracking-widest whitespace-nowrap transition-colors ${activeElement === 'fire' ? 'text-orange-500' : 'text-white/40'}`}>Fire Position</span>
+      </div>
+
+      <div className={`absolute border-2 rounded-xl flex flex-col items-center justify-center transition-all ${activeElement === 'tank' ? 'border-orange-500 bg-orange-500/20 z-20 scale-105 shadow-[0_0_30px_rgba(249,115,22,0.4)]' : 'border-white/10 bg-white/5 z-10'}`} style={{ width: 80, height: 80, left: `${settings.tankAnchor.x}%`, top: `${settings.tankAnchor.y}%`, transform: 'translate(-50%, -50%)', touchAction: 'none', cursor: 'move' }} onPointerDown={(e) => { e.stopPropagation(); setActiveElement('tank'); handlePointerDown(e); }} onPointerMove={handlePointerMove}>
+        <div className="relative">
+          <div className="w-8 h-10 bg-orange-500 rounded-sm" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-orange-600 rounded-full border border-white/20" />
+          <div className="absolute top-1 w-1 h-6 bg-orange-700 left-1/2 -translate-x-1/2 rounded-full" />
+        </div>
+        <span className={`absolute -top-6 text-[7px] font-black uppercase tracking-widest whitespace-nowrap transition-colors ${activeElement === 'tank' ? 'text-orange-500' : 'text-white/40'}`}>Tank Anchor</span>
+      </div>
+    </div>
   );
 };
 
@@ -301,14 +517,12 @@ const OptionsMenu = ({
   userProfile, 
   setUserProfile, 
   onBack,
-  onToggleFullscreen
 }: { 
   settings: GameSettings; 
   setSettings: (s: GameSettings) => void; 
   userProfile: UserProfile;
   setUserProfile: (p: UserProfile) => void;
   onBack: () => void;
-  onToggleFullscreen: () => void;
 }) => {
   const [calibrating, setCalibrating] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -319,7 +533,6 @@ const OptionsMenu = ({
     setAuthError(null);
     try {
       const provider = new GoogleAuthProvider();
-      // Ensure we use the popup for better compatibility in this environment
       await signInWithPopup(auth, provider);
     } catch (err: any) {
       console.error("Sign in failed", err);
@@ -384,7 +597,7 @@ const OptionsMenu = ({
           animate={{ scale: 1, y: 0 }}
           className="w-full max-w-3xl bg-neutral-900 border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh]"
         >
-          {/* Left Side: Illustration or Title */}
+          {/* Left Side */}
           <div className="hidden md:flex md:w-1/3 bg-orange-600/10 border-r border-white/5 flex-col items-center justify-center p-8 text-center relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-b from-orange-500/10 to-transparent" />
             <User size={80} className="text-orange-500 mb-6 relative z-10" />
@@ -392,7 +605,7 @@ const OptionsMenu = ({
             <p className="text-white/40 text-[10px] uppercase tracking-widest font-black mt-2 relative z-10">Command Identity</p>
           </div>
 
-          {/* Right Side: Form */}
+          {/* Right Side */}
           <div className="flex-1 p-6 sm:p-8 space-y-6">
             <div className="flex justify-between items-center md:hidden mb-4">
               <h2 className="text-xl font-black text-white uppercase italic tracking-tighter">User <span className="text-orange-500">Profile</span></h2>
@@ -438,112 +651,34 @@ const OptionsMenu = ({
               </div>
 
               <div className="space-y-4">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest px-2">Cloud Sync Status</label>
-                {authError && (
-                  <motion.div 
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    className="bg-red-500/10 border border-red-500/20 p-3 rounded-xl mb-2"
-                  >
-                    <p className="text-red-500 text-[10px] font-black uppercase tracking-widest text-center">
-                      {authError}
-                    </p>
-                  </motion.div>
-                )}
-
+                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest px-2">Cloud Sync</label>
+                {authError && <div className="text-red-500 text-[10px] font-black uppercase mb-2">{authError}</div>}
                 {!user ? (
-                  <button 
-                    onClick={handleGoogleSignIn}
-                    className="w-full py-4 bg-white text-black font-black uppercase tracking-widest text-[10px] rounded-2xl flex items-center justify-center gap-3 hover:bg-neutral-200 transition-all active:scale-95 shadow-xl"
-                  >
-                    <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                      <RotateCw size={12} className="text-white" />
-                    </div>
+                  <button onClick={handleGoogleSignIn} className="w-full py-4 bg-white text-black font-black uppercase tracking-widest text-[10px] rounded-2xl flex items-center justify-center gap-3 shadow-xl">
                     Sync Account
                   </button>
                 ) : (
-                  <div className="flex flex-col gap-3">
-                    <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-2xl flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                          <ShieldCheck size={14} className="text-white" />
-                        </div>
-                        <div className="overflow-hidden">
-                          <p className="text-green-500 font-black text-[8px] uppercase tracking-widest leading-none">Linked</p>
-                          <p className="text-white/60 text-[7px] font-bold truncate max-w-[100px] mt-1">{user.email}</p>
-                        </div>
-                      </div>
+                  <div className="flex flex-col gap-2">
+                    <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-2xl">
+                      <p className="text-green-500 font-black text-[8px] uppercase">Linked: {user.email}</p>
                     </div>
-                    <button 
-                      onClick={() => signOut(auth)}
-                      className="w-full py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 font-black uppercase tracking-widest text-[8px] rounded-xl transition-all flex items-center justify-center gap-2"
-                    >
-                      <LogOut size={12} /> Sign Out
-                    </button>
+                    <button onClick={() => signOut(auth)} className="text-red-500 font-black uppercase text-[8px]">Sign Out</button>
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="pt-4 flex flex-col sm:flex-row gap-4">
-              <button 
-                onClick={handleSave}
-                className="flex-1 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-orange-400 transition-all active:scale-95 shadow-[0_5px_15px_rgba(249,115,22,0.3)]"
-              >
-                Save Commander Settings
-              </button>
-            </div>
+            <button onClick={handleSave} className="w-full py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-[10px] rounded-2xl">
+              Save Settings
+            </button>
           </div>
         </motion.div>
       </motion.div>
     );
   };
-  const [activeElement, setActiveElement] = useState<'joystick' | 'fire' | null>(null);
-  const [isInteracting, setIsInteracting] = useState(false);
-  const pointers = useRef<Map<number, { x: number, y: number }>>(new Map());
-  const initialDist = useRef<number | null>(null);
-  const initialSize = useRef<number>(150);
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    setIsInteracting(true);
-    if (pointers.current.size === 2 && activeElement) {
-      const pts = Array.from(pointers.current.values()) as { x: number, y: number }[];
-      initialDist.current = Math.sqrt(Math.pow(pts[0].x - pts[1].x, 2) + Math.pow(pts[0].y - pts[1].y, 2));
-      initialSize.current = activeElement === 'joystick' ? settings.joystickSize : settings.fireButtonSize;
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!pointers.current.has(e.pointerId) || !activeElement) return;
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (pointers.current.size === 2 && initialDist.current !== null) {
-      const pts = Array.from(pointers.current.values()) as { x: number, y: number }[];
-      const currentDist = Math.sqrt(Math.pow(pts[0].x - pts[1].x, 2) + Math.pow(pts[0].y - pts[1].y, 2));
-      const scale = currentDist / initialDist.current;
-      
-      const newSize = Math.max(50, Math.min(400, initialSize.current * scale));
-      if (activeElement === 'joystick') {
-        setSettings({ ...settings, joystickSize: newSize });
-      } else {
-        setSettings({ ...settings, fireButtonSize: newSize });
-      }
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent) => {
-    pointers.current.delete(e.pointerId);
-    if (pointers.current.size < 2) {
-      initialDist.current = null;
-    }
-    if (pointers.current.size === 0) {
-      setIsInteracting(false);
-    }
-  };
 
   return (
-    <div className="w-full h-screen bg-neutral-950 flex items-center justify-center p-4 relative overflow-y-auto">
+    <div className="w-full h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-y-auto">
       <button 
         onClick={onBack} 
         className="absolute top-4 left-4 flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 z-50"
@@ -554,226 +689,36 @@ const OptionsMenu = ({
 
       <ProfileIndicator />
 
-      {isProfileModalOpen && (
-        <AnimatePresence>
-           <ProfileModal />
-        </AnimatePresence>
+      <AnimatePresence>
+        {isProfileModalOpen && <ProfileModal />}
+      </AnimatePresence>
+
+      {calibrating && (
+        <ControlCalibrator settings={settings} setSettings={setSettings} onSave={() => setCalibrating(false)} />
       )}
-
-      {calibrating ? (
-        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm" onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp}>
-          {/* Middle Divider */}
-          <div className="absolute inset-y-0 left-1/2 w-[1px] bg-white/10 z-0" />
-          
-          {/* Zone Labels */}
-          <div className="absolute top-1/2 left-1/4 -translate-y-1/2 text-white/5 font-black text-6xl uppercase tracking-tighter select-none pointer-events-none">Movement</div>
-          <div className="absolute top-1/2 left-3/4 -translate-y-1/2 text-white/5 font-black text-6xl uppercase tracking-tighter select-none pointer-events-none">Fire</div>
-
-          {/* Top Middle Menu */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 z-[110]">
-            <div className="bg-neutral-900/95 p-2 px-4 rounded-2xl border border-white/10 shadow-2xl flex items-center gap-4">
-              <button 
-                onClick={(e) => { 
-                  e.stopPropagation();
-                  setSettings({ 
-                    ...settings, 
-                    joystickSize: 150, joystickOpacity: 0.7,
-                    fireButtonSize: 100, fireButtonOpacity: 0.7
-                  });
-                  setActiveElement(null);
-                }}
-                className="py-1.5 px-4 bg-white/5 text-white/60 font-black uppercase tracking-widest text-[8px] rounded-lg border border-white/10 hover:bg-white/10 transition-colors"
-              >
-                Reset
-              </button>
-              <button 
-                onClick={(e) => { e.stopPropagation(); setCalibrating(false); setActiveElement(null); }}
-                className="py-1.5 px-4 bg-orange-500 text-white font-black uppercase tracking-widest text-[8px] rounded-lg shadow-lg hover:bg-orange-400 transition-colors"
-              >
-                Save
-              </button>
+      
+      {!calibrating && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-xl space-y-6 relative z-10">
+          <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-6">
+            <div>
+              <h3 className="text-white/40 text-[10px] font-black uppercase mb-4 tracking-widest flex items-center gap-2"><Trophy size={14}/> Difficulty Level</h3>
+              <div className="grid grid-cols-3 gap-2">
+                {['EASY', 'MEDIUM', 'HARD'].map((d) => (
+                  <button key={d} onClick={() => setSettings({ ...settings, difficulty: d as any })} className={`py-3 rounded-xl font-black text-[10px] border transition-all ${settings.difficulty === d ? 'bg-orange-500 text-white border-orange-500 shadow-[0_0_20px_rgba(249,115,22,0.4)]' : 'bg-white/5 text-white/40 border-white/10 hover:bg-white/10'}`}>{d}</button>
+                ))}
+              </div>
             </div>
 
-            {/* Pop-up Opacity Bar */}
-            <AnimatePresence>
-              {activeElement && (
-                <motion.div 
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="bg-neutral-900/95 p-3 rounded-xl border border-white/10 shadow-xl w-48 space-y-2"
-                >
-                  <div className="flex justify-between items-center">
-                    <span className="text-[7px] text-white/40 uppercase font-black tracking-widest">
-                      {activeElement === 'joystick' ? 'Joystick' : 'Fire'} Opacity
-                    </span>
-                    <span className="text-[7px] text-orange-500 font-black">
-                      {Math.round((activeElement === 'joystick' ? settings.joystickOpacity : settings.fireButtonOpacity) * 100)}%
-                    </span>
-                  </div>
-                  <input 
-                    type="range" min="0.1" max="1" step="0.1" 
-                    value={activeElement === 'joystick' ? settings.joystickOpacity : settings.fireButtonOpacity} 
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      if (activeElement === 'joystick') setSettings({ ...settings, joystickOpacity: val });
-                      else setSettings({ ...settings, fireButtonOpacity: val });
-                    }}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+            <div className="space-y-4">
+              <h3 className="text-white/40 text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Volume2 size={14}/> System Volume</h3>
+              <input type="range" min="0" max="1" step="0.01" value={settings.volume} onChange={(e) => setSettings({ ...settings, volume: parseFloat(e.target.value) })} className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500" />
+            </div>
 
-          {/* Calibration Elements (Preview Mode) */}
-          <div 
-            className={`absolute border-2 rounded-full flex items-center justify-center transition-all ${activeElement === 'joystick' ? 'border-orange-500 bg-orange-500/20 scale-105 shadow-[0_0_20px_rgba(249,115,22,0.3)]' : 'border-white/10 bg-white/5'}`}
-            style={{ 
-              width: settings.joystickSize, 
-              height: settings.joystickSize,
-              left: '25%',
-              top: '50%',
-              transform: 'translate(-50%, -50%)',
-              opacity: settings.joystickOpacity,
-              touchAction: 'none',
-            }}
-            onPointerDown={(e) => { setActiveElement('joystick'); handlePointerDown(e); }}
-            onPointerMove={handlePointerMove}
-          >
-            <div className="w-1/3 h-1/3 bg-orange-500/50 rounded-full" />
-            <span className={`absolute -top-6 text-[8px] font-black uppercase tracking-widest transition-colors ${activeElement === 'joystick' ? 'text-orange-500' : 'text-white'}`}>Joystick Size</span>
-          </div>
-
-          <div 
-            className={`absolute border-2 rounded-full flex items-center justify-center transition-all ${activeElement === 'fire' ? 'border-orange-500 bg-orange-500/20 scale-105 shadow-[0_0_20px_rgba(249,115,22,0.3)]' : 'border-white/10 bg-white/5'}`}
-            style={{ 
-              width: settings.fireButtonSize, 
-              height: settings.fireButtonSize,
-              left: '75%',
-              top: '50%',
-              transform: 'translate(-50%, -50%)',
-              opacity: settings.fireButtonOpacity,
-              touchAction: 'none',
-            }}
-            onPointerDown={(e) => { setActiveElement('fire'); handlePointerDown(e); }}
-            onPointerMove={handlePointerMove}
-          >
-            <Crosshair size={settings.fireButtonSize * 0.4} className={`transition-colors ${activeElement === 'fire' ? 'text-orange-500' : 'text-orange-500/50'}`} />
-            <span className={`absolute -top-6 text-[8px] font-black uppercase tracking-widest transition-colors ${activeElement === 'fire' ? 'text-orange-500' : 'text-white'}`}>Fire Indicator</span>
-          </div>
-        </div>
-      ) : (
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-2xl bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl my-auto"
-        >
-          <div className="space-y-6">
-            <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight italic text-center">Tactical <span className="text-orange-500">Settings</span></h2>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-              {/* Left Column: Gameplay & Visuals */}
-              <div className="space-y-6">
-                {/* Difficulty */}
-                <div className="space-y-2 sm:space-y-3">
-                  <div className="flex items-center gap-2 text-orange-500">
-                    <Trophy size={16} />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Difficulty Level</span>
-                  </div>
-                  <div className="flex gap-2">
-                    {(['EASY', 'MEDIUM', 'HARD'] as const).map((d) => (
-                      <button
-                        key={d}
-                        onClick={() => setSettings({ ...settings, difficulty: d })}
-                        className={`flex-1 py-2 rounded-md font-black uppercase text-[10px] tracking-widest transition-all ${
-                          settings.difficulty === d ? 'bg-orange-500 text-white' : 'bg-neutral-800 text-white/40 hover:bg-neutral-700'
-                        }`}
-                      >
-                        {d}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Quality */}
-                <div className="space-y-2 sm:space-y-3">
-                  <div className="flex items-center gap-2 text-orange-500">
-                    <Monitor size={16} />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Visual Quality</span>
-                  </div>
-                  <div className="flex gap-2">
-                    {(['low', 'medium', 'high'] as const).map((q) => (
-                      <button
-                        key={q}
-                        onClick={() => setSettings({ ...settings, quality: q })}
-                        className={`flex-1 py-1.5 rounded-md font-black uppercase text-[10px] tracking-widest transition-all ${
-                          settings.quality === q ? 'bg-orange-500 text-white' : 'bg-neutral-800 text-white/40 hover:bg-neutral-700'
-                        }`}
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Feedback & Audio */}
-              <div className="space-y-6">
-                {/* Volume */}
-                <div className="space-y-2 sm:space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-orange-500">
-                      <Volume2 size={16} />
-                      <span className="text-[10px] font-black uppercase tracking-widest">Audio Volume</span>
-                    </div>
-                    <span className="text-orange-500 font-black text-[10px]">{Math.round(settings.volume * 100)}%</span>
-                  </div>
-                  <input 
-                    type="range" min="0" max="1" step="0.1" 
-                    value={settings.volume} 
-                    onChange={(e) => setSettings({ ...settings, volume: parseFloat(e.target.value) })}
-                    className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                  />
-                </div>
-
-                {/* Haptic Feedback */}
-                <div className="space-y-2 sm:space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-orange-500">
-                      <Smartphone size={16} />
-                      <span className="text-[10px] font-black uppercase tracking-widest">Haptic Feedback</span>
-                    </div>
-                    <span className="text-orange-500 font-black text-[10px]">{Math.round(settings.hapticIntensity * 100)}%</span>
-                  </div>
-                  <input 
-                    type="range" min="0" max="1" step="0.1" 
-                    value={settings.hapticIntensity} 
-                    onChange={(e) => setSettings({ ...settings, hapticIntensity: parseFloat(e.target.value) })}
-                    className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                  />
-                </div>
-
-                {/* Immersive View Toggle */}
-                <div className="flex flex-col gap-2 pt-2">
-                  <button 
-                    onClick={onToggleFullscreen}
-                    className="w-full py-2 bg-white/5 border border-white/10 rounded-xl flex items-center justify-between px-4 group hover:bg-white/10 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Monitor size={14} className="text-orange-500" />
-                      <span className="text-[9px] font-black uppercase tracking-widest text-white/60">Tactical View</span>
-                    </div>
-                    <span className="text-[8px] font-black uppercase tracking-widest text-orange-500">
-                      {document.fullscreenElement ? 'Exit' : 'Enter'}
-                    </span>
-                  </button>
-                  <p className="px-2 text-[7px] text-white/30 uppercase tracking-widest font-black leading-tight">
-                    Recommended for mobile: Hides browser status bar.
-                  </p>
-                </div>
-              </div>
+            <div className="pt-4 border-t border-white/5">
+              <button onClick={() => setCalibrating(true)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-white font-black uppercase tracking-widest text-[10px] rounded-2xl flex items-center justify-center gap-3 border border-white/10 transition-all active:scale-[0.98]">
+                <Move size={18} className="text-orange-500" /> 
+                Customize Layout
+              </button>
             </div>
           </div>
         </motion.div>
@@ -1020,7 +965,7 @@ const IntroCinematic = ({ onComplete }: { onComplete: () => void }) => {
   );
 };
 
-const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onUpgrade: (type: string) => void; onBack: () => void }) => {
+const Garage = ({ upgrades, onUpgrade, onToggleAbility, onBack }: { upgrades: PlayerUpgrades; onUpgrade: (type: string) => void; onToggleAbility: (type: 'autoFire' | 'autoHeal' | 'autoAim') => void; onBack: () => void }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [modelRotation, setModelRotation] = useState(0);
   const currentTank = upgrades.selectedTank;
@@ -1032,19 +977,19 @@ const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onU
 
   const tanks = [
     { 
-      id: 'BASIC', label: 'Basic Tank', ability: 'Standard Front Fire', cost: 0, icon: <Target size={32} />,
+      id: 'BASIC', label: 'Lince', ability: 'Standard Front Fire', cost: 0, icon: <Target size={32} />,
       stats: { power: 30, speed: 60, utility: 20 }
     },
     { 
-      id: 'DUAL', label: 'Dual Barrel', ability: 'Bi-Directional Fire', cost: 1000, icon: <MoveHorizontal size={32} />,
+      id: 'DUAL', label: 'KV-11', ability: 'Bi-Directional Fire', cost: 1000, icon: <MoveHorizontal size={32} />,
       stats: { power: 55, speed: 65, utility: 45 }
     },
     { 
-      id: 'FOUR', label: 'Four Barrel', ability: 'OMNI 4-Way Pulse', cost: 2500, icon: <Plus size={32} />,
+      id: 'FOUR', label: 'T-49 Land Battleship', ability: 'OMNI 4-Way Pulse', cost: 2500, icon: <Plus size={32} />,
       stats: { power: 75, speed: 55, utility: 70 }
     },
     { 
-      id: 'EIGHT', label: 'Eight Barrel', ability: 'Hyper 8-Way Blast', cost: 5000, icon: <Compass size={32} />,
+      id: 'EIGHT', label: 'P-1000', ability: 'Hyper 8-Way Blast', cost: 5000, icon: <Compass size={32} />,
       stats: { power: 90, speed: 50, utility: 95 }
     },
   ];
@@ -1067,26 +1012,7 @@ const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onU
     { id: 'speed', label: 'Speed', icon: <ZapIcon size={12} />, cost: Math.round((stats.speed - 2.9) * 500), current: stats.speed.toFixed(1) },
     { id: 'cooldown', label: 'Reload', icon: <RotateCw size={12} />, cost: Math.round((501 - stats.cooldown) * 2), current: (1000 / stats.cooldown).toFixed(1) + ' r' },
     { id: 'armor', label: 'Armor', icon: <ShieldCheck size={12} />, cost: (stats.armor - 99) * 5, current: stats.armor },
-    { id: 'autoAim', label: 'Auto Aim', icon: <RotateCw size={12} />, cost: 2000, current: stats.autoAim ? 'ON' : 'OFF', purchased: stats.autoAim },
-    { id: 'autoHeal', label: 'Auto Heal', icon: <ZapIcon size={12} />, cost: 3000, current: stats.autoHeal ? 'ON' : 'OFF', purchased: stats.autoHeal },
-    { id: 'autoFire', label: 'Auto Fire', icon: <Crosshair size={12} />, cost: 4000, current: stats.autoFire ? 'ON' : 'OFF', purchased: stats.autoFire },
   ];
-
-  const StatBar = ({ label, value, color = "bg-orange-500" }: { label: string, value: number, color?: string }) => (
-    <div className="space-y-0.5">
-      <div className="flex justify-between items-center px-0.5">
-        <span className="text-[7px] font-black uppercase tracking-widest text-white/40">{label}</span>
-        <span className="text-[7px] font-black italic text-white">{value}%</span>
-      </div>
-      <div className="h-0.5 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
-        <motion.div 
-          initial={{ width: 0 }}
-          animate={{ width: `${value}%` }}
-          className={`h-full ${color} shadow-[0_0_10px_rgba(249,115,22,0.4)]`}
-        />
-      </div>
-    </div>
-  );
 
   return (
     <div className="w-full h-screen bg-neutral-950 flex flex-col items-center relative overflow-hidden font-sans">
@@ -1113,8 +1039,8 @@ const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onU
       </div>
 
       {/* Main Tactical Console */}
-      <div className="w-full h-full flex flex-col items-center justify-center px-4 sm:px-6">
-        <div className="relative w-full max-w-6xl h-[85vh] sm:h-[80vh] flex items-center">
+      <div className="w-full h-full flex flex-col items-center justify-center px-2 sm:px-6 py-6 sm:py-8">
+        <div className="relative w-full max-w-7xl h-full flex items-center">
           {/* Navigation Arrows - Using larger hitboxes */}
           <button 
             onClick={prevTank}
@@ -1136,18 +1062,17 @@ const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onU
               animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
               exit={{ opacity: 0, scale: 1.02, filter: 'blur(10px)' }}
               transition={{ duration: 0.3, ease: "easeOut" }}
-              className="w-full h-full bg-neutral-900/40 border border-white/10 rounded-[2.5rem] flex flex-row p-3 sm:p-6 backdrop-blur-md relative overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)]"
+              className="w-full h-full bg-neutral-900/40 border border-white/10 rounded-2xl sm:rounded-[2.5rem] flex flex-row p-2 sm:p-6 backdrop-blur-md relative overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)]"
             >
               {/* Internal Vignette */}
               <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-black/40" />
 
               {/* Left Section: Platform Focus */}
-              <div className="flex-[1.1] flex flex-col h-full relative z-10 pr-3 sm:pr-6 border-r border-white/5">
+              <div className="flex-[1.1] flex flex-col h-full relative z-10 pr-2 sm:pr-6">
                 {/* Status Bar */}
                 <div className="flex justify-between items-center mb-2">
-                   <div className="flex flex-col">
-                    <span className="text-[7px] font-black text-orange-500 uppercase tracking-[0.3em]">Operational Unit</span>
-                    <h3 className="text-base sm:text-2xl font-black text-white italic uppercase tracking-tighter leading-none mt-0.5">
+                  <div className="flex flex-col">
+                    <h3 className="text-sm sm:text-xl font-black text-white italic uppercase tracking-tighter leading-none">
                       {displayedTankInfo.label}
                     </h3>
                   </div>
@@ -1155,7 +1080,7 @@ const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onU
                     <button
                       disabled={displayedTankInfo.id === currentTank || (!isUnlocked && upgrades.credits < displayedTankInfo.cost)}
                       onClick={(e) => { e.stopPropagation(); onUpgrade(displayedTankInfo.id); }}
-                      className={`group/btn relative px-3 py-1.5 rounded-md text-[8px] sm:text-[10px] font-black uppercase tracking-widest border transition-all flex items-center gap-2 ${
+                      className={`group/btn relative px-2 py-1 sm:px-3 sm:py-1.5 rounded-md text-[7px] sm:text-[9px] font-black uppercase tracking-widest border transition-all flex items-center gap-1.5 ${
                         displayedTankInfo.id === currentTank 
                           ? 'bg-orange-500/10 text-orange-500 border-orange-500/30 cursor-default'
                           : isUnlocked
@@ -1194,38 +1119,64 @@ const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onU
                     onDrag={(_, info) => {
                       setModelRotation(prev => prev + info.delta.x * 0.5);
                     }}
-                    className="z-10"
+                    className="z-10 origin-center scale-75 sm:scale-90 lg:scale-100"
                   >
                     <TankModelViewer 
                       model={displayedTankInfo.id} 
                       rotation={modelRotation} 
                     />
                   </motion.div>
-
-                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 text-white/10">
-                    <Rotate3d size={10} />
-                    <span className="text-[6px] font-black uppercase tracking-[0.3em]">Drag to rotate unit</span>
-                  </div>
                 </div>
 
-                {/* Base Performance Indicators */}
-                <div className="space-y-2 mt-auto pb-4">
-                  <div className="grid grid-cols-3 gap-2 py-2 border-y border-white/5">
-                    <StatBar label="PWR" value={displayedTankInfo.stats.power} />
-                    <StatBar label="SPD" value={displayedTankInfo.stats.speed} />
-                    <StatBar label="UTIL" value={displayedTankInfo.stats.utility} />
+                {/* Auto Ability Controls */}
+                <div className={`mt-auto pb-2 sm:pb-4 transition-opacity duration-300 ${!isUnlocked ? 'opacity-20 grayscale pointer-events-none' : 'opacity-100'}`}>
+                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                    {[
+                      { id: 'autoAim' as const, label: 'Aim', cost: 2000, icon: <RotateCw size={10} />, purchased: stats.autoAimPurchased, enabled: stats.autoAim },
+                      { id: 'autoHeal' as const, label: 'Heal', cost: 3000, icon: <ZapIcon size={10} />, purchased: stats.autoHealPurchased, enabled: stats.autoHeal },
+                      { id: 'autoFire' as const, label: 'Fire', cost: 4000, icon: <Crosshair size={10} />, purchased: stats.autoFirePurchased, enabled: stats.autoFire },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        disabled={!item.purchased && upgrades.credits < item.cost}
+                        onClick={() => item.purchased ? onToggleAbility(item.id) : onUpgrade(item.id)}
+                        className={`flex flex-col items-center justify-center gap-0.5 py-1 sm:py-1.5 px-1 rounded-lg border transition-all ${
+                          item.purchased 
+                            ? item.enabled 
+                              ? 'bg-orange-500 text-white border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.4)]'
+                              : 'bg-white/5 text-white/40 border-white/10 hover:bg-neutral-800'
+                            : upgrades.credits >= item.cost
+                              ? 'bg-orange-500/10 text-orange-500 border-orange-500/30 hover:bg-orange-500 hover:text-white'
+                              : 'bg-neutral-900/50 text-white/5 border-white/5 cursor-not-allowed'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 scale-90 sm:scale-100">
+                          {React.cloneElement(item.icon as React.ReactElement, { size: 10 })}
+                          <span className="text-[6px] sm:text-[7px] font-black uppercase tracking-widest">{item.label}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {item.purchased ? (
+                            <div className={`w-1 h-1 rounded-full ${item.enabled ? 'bg-white animate-pulse' : 'bg-white/20'}`} />
+                          ) : (
+                            <Coins size={6} className="text-orange-500/60" />
+                          )}
+                          <span className="text-[7px] sm:text-[8px] font-black tracking-tighter">
+                            {item.purchased ? (item.enabled ? 'ACTIVE' : 'IDLE') : `${item.cost}`}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
                   </div>
                 </div>
               </div>
 
               {/* Right Section: Tuning Protocol */}
-              <div className="flex-1 flex flex-col h-full pl-3 sm:pl-6">
+              <div className="flex-1 flex flex-col h-full pl-2 sm:pl-6">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <div className="w-1 h-3 bg-orange-500 rounded-full" />
                     <h4 className="text-[7px] sm:text-[9px] font-black text-white/30 uppercase tracking-[0.3em]">Performance Tuning</h4>
                   </div>
-                  <span className="text-[6px] sm:text-[8px] font-black text-white/10 uppercase tracking-widest">{displayedTankInfo.id}_MOD_A</span>
                 </div>
 
                 <div className={`grid grid-cols-1 gap-1 flex-1 overflow-y-auto pr-1 custom-scrollbar ${!isUnlocked ? 'opacity-10 grayscale pointer-events-none' : ''}`}>
@@ -1271,16 +1222,6 @@ const Garage = ({ upgrades, onUpgrade, onBack }: { upgrades: PlayerUpgrades; onU
                     </div>
                   </div>
                 )}
-
-                {/* Profile Navigation Dots */}
-                <div className="flex justify-center gap-1.5 mt-3 py-1">
-                  {tanks.map((_, i) => (
-                    <div 
-                      key={i} 
-                      className={`h-0.5 rounded-full transition-all duration-500 ${currentIndex === i ? 'w-6 bg-orange-500' : 'w-1 bg-white/10'}`} 
-                    />
-                  ))}
-                </div>
               </div>
             </motion.div>
           </AnimatePresence>
@@ -1349,23 +1290,30 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   const [isPaused, setIsPaused] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
   const [showTacticalOverlay, setShowTacticalOverlay] = useState(true);
+  const [calibrating, setCalibrating] = useState(false);
+  const overlayTimer = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    // Show on mount (game start/resume) and fade after 3 seconds
-    const timer = setTimeout(() => setShowTacticalOverlay(false), 3000);
-    
-    // If window regains focus (user came back from notification shade), show overlay
-    const handleFocus = () => {
+    const showOverlayAction = () => {
       setShowTacticalOverlay(true);
-      setTimeout(() => setShowTacticalOverlay(false), 3000);
+      if (overlayTimer.current) clearTimeout(overlayTimer.current);
+      overlayTimer.current = setTimeout(() => setShowTacticalOverlay(false), 3000);
+    };
+
+    showOverlayAction();
+    
+    const handleFocus = () => {
+      if (isTouchDevice) {
+        showOverlayAction();
+      }
     };
 
     window.addEventListener('focus', handleFocus);
     return () => {
-      clearTimeout(timer);
+      if (overlayTimer.current) clearTimeout(overlayTimer.current);
       window.removeEventListener('focus', handleFocus);
     };
-  }, []);
+  }, [isTouchDevice]);
   const isFiring = useRef(false);
   
   // Viewport dimensions (the visible area)
@@ -2066,9 +2014,9 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         }
       }
 
-      // Update Camera
-      camera.current.x = newX - vWidth / 2;
-      camera.current.y = newY - vHeight / 2;
+      // Update Camera based on Tank Anchor (Customizable position on screen)
+      camera.current.x = newX - vWidth * (settings.tankAnchor.x / 100);
+      camera.current.y = newY - vHeight * (settings.tankAnchor.y / 100);
       
       // Sync HUD state periodically
       if (Math.floor(time / 100) !== Math.floor((time - deltaTime) / 100)) {
@@ -3103,7 +3051,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
               exit={{ opacity: 0, scale: 0.9, x: 20, y: -20 }}
               drag
               dragMomentum={false}
-              className="absolute top-20 right-4 w-72 h-56 bg-black/90 backdrop-blur-xl border border-white/20 rounded-2xl overflow-hidden z-50 shadow-2xl cursor-move"
+              className="absolute top-20 right-4 w-72 h-56 bg-black/90 backdrop-blur-xl border border-white/20 rounded-2xl overflow-hidden z-50 shadow-2xl cursor-move touch-none"
             >
               <div className="relative w-full h-full p-2 flex flex-col">
                 <div className="flex items-center justify-between px-3 py-1 mb-1 border-b border-white/5">
@@ -3278,6 +3226,13 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
                     </div>
 
                     <button 
+                      onClick={() => setCalibrating(true)}
+                      className="w-full py-4 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white font-black uppercase tracking-widest text-[9px] rounded-2xl transition-all flex items-center justify-center gap-3 border border-white/10 mb-2"
+                    >
+                      <Move size={16} className="text-orange-500" /> Customize Controls
+                    </button>
+
+                    <button 
                       onClick={() => {
                         if (confirm('WARNING: THIS WILL PERMANENTLY ERASE ALL COMBAT DATA AND RESTART PROTOCOL. PROCEED?')) {
                           localStorage.clear();
@@ -3287,13 +3242,6 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
                       className="w-full py-2 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[9px] transition-colors"
                     >
                       Purge Data (Reset Game)
-                    </button>
-
-                    <button 
-                      onClick={() => { window.close(); }}
-                      className="w-full py-2 text-white/20 hover:text-white font-black uppercase tracking-widest text-[9px] transition-colors"
-                    >
-                      Terminate Protocol
                     </button>
                   </div>
                 </div>
@@ -3310,6 +3258,13 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
             onFireChange={(firing) => { isFiring.current = firing; }}
           />
         )}
+
+        {/* Control Calibrator Overlay */}
+        <AnimatePresence>
+          {calibrating && (
+            <ControlCalibrator settings={settings} setSettings={setSettings} onSave={() => setCalibrating(false)} />
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
@@ -3404,7 +3359,8 @@ export default function App() {
       // Small delay to ensure browser handles system UI first
       setTimeout(() => {
         if (isTouchDevice && document.fullscreenElement === null) {
-          // We don't force it here, but we could show a hint or try to re-enter if they previously were in it
+          // Attempt to re-enter fullscreen on focus if it was dropped
+          document.documentElement.requestFullscreen().catch(() => {});
         }
       }, 500);
     };
@@ -3427,10 +3383,11 @@ export default function App() {
     quality: 'high',
     joystickSize: 150,
     joystickOpacity: 0.7,
-    joystickPosition: { x: 50, y: 50 },
+    joystickPosition: { x: 25, y: 75 },
     fireButtonSize: 100,
     fireButtonOpacity: 0.7,
-    fireButtonPosition: { x: 85, y: 80 },
+    fireButtonPosition: { x: 80, y: 70 },
+    tankAnchor: { x: 50, y: 50 },
     difficulty: 'MEDIUM',
     hapticIntensity: 0.5,
   });
@@ -3440,10 +3397,10 @@ export default function App() {
     unlockedTanks: ['BASIC'],
     selectedTank: 'BASIC',
     tankStats: {
-      BASIC: { damage: 20, speed: 3, cooldown: 500, armor: 100, autoFire: false, autoHeal: false, autoAim: false },
-      DUAL: { damage: 25, speed: 3.2, cooldown: 450, armor: 150, autoFire: false, autoHeal: false, autoAim: false },
-      FOUR: { damage: 30, speed: 2.8, cooldown: 400, armor: 200, autoFire: false, autoHeal: false, autoAim: false },
-      EIGHT: { damage: 35, speed: 2.5, cooldown: 350, armor: 300, autoFire: false, autoHeal: false, autoAim: false },
+      BASIC: { damage: 20, speed: 3, cooldown: 500, armor: 100, autoFire: false, autoHeal: false, autoAim: false, autoFirePurchased: false, autoHealPurchased: false, autoAimPurchased: false },
+      DUAL: { damage: 25, speed: 3.2, cooldown: 450, armor: 150, autoFire: false, autoHeal: false, autoAim: false, autoFirePurchased: false, autoHealPurchased: false, autoAimPurchased: false },
+      FOUR: { damage: 30, speed: 2.8, cooldown: 400, armor: 200, autoFire: false, autoHeal: false, autoAim: false, autoFirePurchased: false, autoHealPurchased: false, autoAimPurchased: false },
+      EIGHT: { damage: 35, speed: 2.5, cooldown: 350, armor: 300, autoFire: false, autoHeal: false, autoAim: false, autoFirePurchased: false, autoHealPurchased: false, autoAimPurchased: false },
     },
     difficultyProgress: {
       EASY: 1,
@@ -3492,6 +3449,25 @@ export default function App() {
       setGameState('MENU');
     }
   }, [userProfile.username]);
+
+  const handleToggleAbility = (type: 'autoFire' | 'autoHeal' | 'autoAim') => {
+    setUpgrades(prev => {
+      const currentTank = prev.selectedTank;
+      const stats = { ...prev.tankStats[currentTank] };
+      
+      if (stats[`${type}Purchased` as keyof TankUpgrades]) {
+        stats[type] = !stats[type];
+        return {
+          ...prev,
+          tankStats: {
+            ...prev.tankStats,
+            [currentTank]: stats
+          }
+        };
+      }
+      return prev;
+    });
+  };
 
   const completeIntro = () => {
     const hasSeenIntro = localStorage.getItem('war-tank-intro-seen');
@@ -3564,19 +3540,22 @@ export default function App() {
         }
       } else if (type === 'autoFire') {
         cost = 4000;
-        if (prev.credits >= cost && !stats.autoFire) {
+        if (prev.credits >= cost && !stats.autoFirePurchased) {
+          stats.autoFirePurchased = true;
           stats.autoFire = true;
           next.credits -= cost;
         }
       } else if (type === 'autoHeal') {
         cost = 3000;
-        if (prev.credits >= cost && !stats.autoHeal) {
+        if (prev.credits >= cost && !stats.autoHealPurchased) {
+          stats.autoHealPurchased = true;
           stats.autoHeal = true;
           next.credits -= cost;
         }
       } else if (type === 'autoAim') {
         cost = 2000;
-        if (prev.credits >= cost && !stats.autoAim) {
+        if (prev.credits >= cost && !stats.autoAimPurchased) {
+          stats.autoAimPurchased = true;
           stats.autoAim = true;
           next.credits -= cost;
         }
@@ -3779,7 +3758,6 @@ export default function App() {
               userProfile={userProfile}
               setUserProfile={setUserProfile}
               onBack={() => setGameState('MENU')} 
-              onToggleFullscreen={toggleFullscreen}
             />
           </motion.div>
         )}
@@ -3819,6 +3797,7 @@ export default function App() {
             <Garage 
               upgrades={upgrades} 
               onUpgrade={handleUpgrade} 
+              onToggleAbility={handleToggleAbility}
               onBack={() => setGameState('MENU')} 
             />
           </motion.div>
@@ -3875,21 +3854,15 @@ export default function App() {
             <motion.div 
               initial={{ scale: 0.9, opacity: 0, y: 30 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              className="w-full max-w-5xl bg-neutral-900 border border-white/10 rounded-[40px] overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh]"
+              className="w-full max-w-4xl bg-neutral-900 border border-white/10 rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[95vh] overflow-y-auto sm:overflow-hidden"
             >
               {/* Left Side: Onboarding Content */}
-              <div className="flex-1 p-8 sm:p-12 flex flex-col justify-center text-center md:text-left space-y-8">
-                <div className="space-y-4">
-                  <div className="mx-auto md:mx-0">
-                    <GameLogo size={80} showText={false} className="items-start" />
-                  </div>
+              <div className="flex-1 p-6 sm:p-10 flex flex-col justify-center text-center md:text-left space-y-6">
+                <div className="space-y-3">
                   <div>
-                    <h2 className="text-4xl sm:text-5xl font-black text-white uppercase italic tracking-tighter leading-none">Commander <span className="text-orange-500">ID</span></h2>
-                    <p className="text-white/40 text-[10px] uppercase tracking-[0.3em] font-black mt-3">Personnel Registration Section</p>
+                    <h2 className="text-3xl sm:text-5xl font-black text-white uppercase italic tracking-tighter leading-none">Commander <span className="text-orange-500">ID</span></h2>
+                    <p className="text-white/40 text-[9px] uppercase tracking-[0.3em] font-black mt-2">Personnel Registration Section</p>
                   </div>
-                  <p className="text-white/60 text-[12px] uppercase tracking-widest font-bold leading-relaxed max-w-sm mx-auto md:mx-0">
-                    Before joining the frontlines, you must establish your tactical identity.
-                  </p>
                 </div>
 
                 <div className="space-y-4 max-w-sm mx-auto md:mx-0">
@@ -3926,17 +3899,17 @@ export default function App() {
               </div>
 
               {/* Right Side: Account Sync / Recovery */}
-              <div className="md:w-[400px] bg-white/5 p-8 sm:p-12 border-t md:border-t-0 md:border-l border-white/5 flex flex-col justify-center items-center text-center space-y-8">
-                <div className="space-y-4">
-                  <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400 mx-auto border border-blue-500/30">
-                    <RotateCw size={30} />
+              <div className="md:w-[350px] bg-white/5 p-6 sm:p-10 border-t md:border-t-0 md:border-l border-white/5 flex flex-col justify-center items-center text-center space-y-6">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400 mx-auto border border-blue-500/30">
+                    <RotateCw size={24} />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">Existing <span className="text-blue-500">Commander?</span></h3>
-                    <p className="text-white/40 text-[9px] uppercase tracking-widest font-black mt-2">Account Recovery Protocol</p>
+                    <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Existing <span className="text-blue-500">Commander?</span></h3>
+                    <p className="text-white/40 text-[8px] uppercase tracking-widest font-black mt-1">Account Recovery Protocol</p>
                   </div>
-                  <p className="text-white/60 text-[10px] uppercase tracking-widest font-bold leading-relaxed">
-                    If you have participated in this conflict before, sign in to restore your rank, credits, and hangar.
+                  <p className="text-white/60 text-[9px] uppercase tracking-widest font-bold leading-relaxed">
+                    Sign in to restore your rank, credits, and hangar.
                   </p>
                 </div>
 
