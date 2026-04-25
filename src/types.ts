@@ -94,6 +94,15 @@ export interface Factory extends Entity {
   productionInterval: number;
 }
 
+export interface Road {
+  id: string;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  width: number;
+}
+
 export interface PowerUp {
   id: string;
   x: number;

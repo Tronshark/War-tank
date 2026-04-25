@@ -128,7 +128,7 @@ const TankModelViewer = ({ model, rotation }: { model: string; rotation: number 
     </div>
   );
 };
-import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle, TankModel, PowerUp, Flight, UserProfile, TankUpgrades } from './types';
+import { GameState, GameSettings, Point, Tank, Bullet, Factory, Entity, PlayerUpgrades, TerrainType, Obstacle, TankModel, PowerUp, Flight, UserProfile, TankUpgrades, Road } from './types';
 import { soundManager } from './services/soundService';
 import { StatusBar, StatusBarAnimation } from '@capacitor/status-bar';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
@@ -151,16 +151,16 @@ const ENEMY_BULLET_RANGE = 300;
 
 // --- Components ---
 
-const Joystick = () => null;
 
-const GameLogo = ({ size = 64, showText = true, className = "" }: { size?: number | 'small' | 'large', showText?: boolean, className?: string }) => {
-  const pixelSize = typeof size === 'number' ? size : size === 'small' ? 32 : 80;
+const GameLogo = ({ size = 64, showText = true, className = "", orientation = "vertical" }: { size?: number | 'small' | 'large', showText?: boolean, className?: string, orientation?: "vertical" | "horizontal" }) => {
+  const pixelSize = typeof size === 'number' ? size : size === 'small' ? 32 : 120;
+  const isHorizontal = orientation === "horizontal";
   return (
-    <div className={`flex flex-col items-center gap-1 ${className}`}>
+    <div className={`flex ${isHorizontal ? 'flex-row items-center gap-3 sm:gap-4' : 'flex-col items-center gap-1'} ${className}`}>
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="relative"
+        className="relative flex-shrink-0"
       >
         <svg width={pixelSize} height={pixelSize} viewBox="0 0 100 100" className="drop-shadow-[0_0_15px_rgba(249,115,22,0.5)]">
           {/* Tank Tracks */}
@@ -177,9 +177,9 @@ const GameLogo = ({ size = 64, showText = true, className = "" }: { size?: numbe
         </svg>
       </motion.div>
       {showText && size !== 'small' && (
-        <div className="flex flex-col items-center leading-none">
-          <h1 className="text-xl sm:text-3xl font-black text-white uppercase italic tracking-tighter leading-none">War <span className="text-orange-500">Tank</span></h1>
-          <p className="text-white/40 text-[7px] uppercase font-black tracking-[0.3em] mt-0.5">Factory Siege</p>
+        <div className={`flex flex-col leading-none ${isHorizontal ? 'items-start' : (pixelSize > 80 ? 'items-start' : 'items-center')}`}>
+          <h1 className={`${pixelSize > 80 ? 'text-3xl sm:text-5xl' : (isHorizontal ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-3xl')} font-black text-white uppercase italic tracking-tighter leading-none`}>War <span className="text-orange-500">Tank</span></h1>
+          <p className={`${pixelSize > 80 || isHorizontal ? 'text-[8px] sm:text-[10px]' : 'text-[7px]'} text-white/40 uppercase font-black tracking-[0.3em] mt-1`}>Factory Siege</p>
         </div>
       )}
     </div>
@@ -187,27 +187,102 @@ const GameLogo = ({ size = 64, showText = true, className = "" }: { size?: numbe
 };
 
 const MainMenu = ({ onStart, onGarage, onOptions, onExit }: { onStart: () => void; onGarage: () => void; onOptions: () => void; onExit: () => void }) => (
-  <div className="relative w-full h-screen bg-neutral-900 flex flex-col items-center justify-center overflow-y-auto p-4">
-    {/* Background Tank Image */}
-    <div className="absolute inset-0 opacity-40">
-      <img 
-        src="https://images.unsplash.com/photo-1599423300746-b62533397364?auto=format&fit=crop&q=80&w=1920" 
-        alt="War Tank Background" 
-        className="w-full h-full object-cover"
-        referrerPolicy="no-referrer"
+  <div className="relative w-full h-screen bg-neutral-950 flex flex-col items-center justify-center overflow-y-auto p-4">
+    {/* Procedural Offline Background - Desert Warzone Protocol */}
+    <div className="absolute inset-0 z-0 bg-stone-900 overflow-hidden">
+      {/* High-Contrast Desert Sun / Sandstorm Gradient */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,#8b5e3c_0%,#4a3728_50%,#000000_100%)]" />
+      
+      {/* Bright Atmospheric Sunbeam Layer */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[200%] h-full bg-[conic-gradient(from_180deg_at_50%_0%,transparent_0deg,rgba(251,191,36,0.1)_170deg,rgba(251,191,36,0.2)_180deg,rgba(251,191,36,0.1)_190deg,transparent_360deg)] opacity-60 blur-2xl" />
+
+      {/* Large Tactical Tank Silhouette - Bright Iron Giant Style */}
+      <div className="absolute inset-0 flex items-center justify-center opacity-[0.35] pointer-events-none scale-125 rotate-[-8deg] translate-y-12">
+        <svg width="800" height="600" viewBox="0 0 800 600" fill="#fbbf24">
+          {/* Detailed Hull and Turret with Highlights */}
+          <path d="M120 440h560l40-120H80z" /> {/* Lower Hull */}
+          <rect x="200" y="300" width="400" height="120" rx="20" /> {/* Main Chassis */}
+          <rect x="100" y="440" width="600" height="90" rx="45" /> {/* Tread Guards */}
+          <path d="M300 240h200l20-30H280z" /> {/* Command Turret Base */}
+          <path d="M320 180h160l30 60H290z" /> {/* Main Turret */}
+          <rect x="480" y="200" width="380" height="35" rx="5" /> {/* Massive Rail Cannon */}
+          
+          {/* Mechanical Details */}
+          {[0,1,2,3,4,5,6].map(i => (
+            <circle key={i} cx={140 + i * 85} cy={485} r="35" fill="#1a1a1a" stroke="#fbbf24" strokeWidth="4" />
+          ))}
+          <rect x="250" y="320" width="80" height="10" fill="#1a1a1a" rx="2" /> {/* Armor Plating */}
+          <rect x="470" y="320" width="80" height="10" fill="#1a1a1a" rx="2" /> {/* Armor Plating */}
+        </svg>
+      </div>
+
+      {/* Military Grid Pattern - Bright Reinforced Grid */}
+      <div className="absolute inset-0 opacity-[0.25]" 
+        style={{ 
+          backgroundImage: `linear-gradient(rgba(251,191,36,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(251,191,36,0.5) 1px, transparent 1px)`,
+          backgroundSize: '50px 50px' 
+        }} 
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-neutral-900 via-transparent to-neutral-900" />
+
+      {/* Dynamic Dust Particles (Procedural) */}
+      <div className="absolute inset-0 opacity-40">
+        {[...Array(20)].map((_, i) => (
+          <motion.div
+            key={i}
+            initial={{ x: Math.random() * 100 + '%', y: '110%', opacity: 0 }}
+            animate={{ 
+              y: '-10%', 
+              x: (Math.random() * 100 - 10) + '%',
+              opacity: [0, 1, 0] 
+            }}
+            transition={{ 
+              duration: 5 + Math.random() * 10, 
+              repeat: Infinity, 
+              delay: Math.random() * 5 
+            }}
+            className="absolute w-1 h-1 bg-amber-200 rounded-full blur-[1px]"
+          />
+        ))}
+      </div>
+
+      {/* Atmospheric Fog and Lighting */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(0,0,0,0.6)_100%)]" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-amber-500/10" />
     </div>
 
+    {/* Enhanced Tactical Overlay */}
+    <div className="absolute inset-0 z-0 opacity-40 pointer-events-none font-mono">
+       <div className="absolute top-10 left-10 p-4 border-l-2 border-t-2 border-amber-500/60 shadow-[0_0_15px_rgba(251,191,36,0.2)]">
+         <div className="flex items-center gap-2">
+           <div className="w-2 h-2 bg-amber-500 rounded-full animate-ping" />
+           <p className="text-[10px] text-amber-500 uppercase font-black tracking-widest">System Link Active</p>
+         </div>
+         <p className="text-[8px] text-amber-200/40 mt-1 uppercase">SAT-COM // ORBITAL // SEC-9</p>
+       </div>
+       <div className="absolute bottom-10 right-10 p-4 border-r-2 border-b-2 border-amber-500/60 text-right shadow-[0_0_15px_rgba(251,191,36,0.2)]">
+         <p className="text-[8px] text-amber-200/40 uppercase">Battalion // 404 // Heavy Armor</p>
+         <p className="text-[10px] text-amber-500 uppercase font-black mt-1">Ready for Engagement</p>
+       </div>
+    </div>
+
+    {/* Background Pattern Overlay */}
+    <div className="absolute inset-0 opacity-40 overflow-hidden pointer-events-none">
+      <div className="absolute inset-0 bg-[radial-gradient(#f9731611_1px,transparent_1px)] bg-[length:40px_40px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_48%,#f9731608_49%,#f9731608_51%,transparent_52%)] bg-[length:100px_100px]" />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-orange-500/20 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-orange-500/20 to-transparent" />
+    </div>
+
+    {/* TOP RIGHT LOGO AND NAME */}
+    <motion.div 
+      initial={{ x: 20, opacity: 0 }}
+      animate={{ x: 0, opacity: 1 }}
+      className="absolute top-4 right-4 sm:top-8 sm:right-8 z-20 text-right"
+    >
+      <GameLogo size={48} orientation="horizontal" className="!items-center !justify-end" />
+    </motion.div>
+
     <div className="relative z-10 flex flex-col items-center my-auto">
-      <motion.div 
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="mb-6 sm:mb-8 text-center"
-      >
-        <GameLogo size={80} />
-      </motion.div>
-      
       <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full max-w-md mt-2 sm:mt-4">
         <MenuButton icon={<Play size={18} />} label="Start" onClick={onStart} primary />
         <MenuButton icon={<ZapIcon size={18} />} label="Garage" onClick={onGarage} />
@@ -220,13 +295,13 @@ const MainMenu = ({ onStart, onGarage, onOptions, onExit }: { onStart: () => voi
 
 const MenuButton = ({ icon, label, onClick, primary = false }: { icon: any; label: string; onClick: () => void; primary?: boolean }) => (
   <motion.button
-    whileHover={{ scale: 1.02 }}
-    whileTap={{ scale: 0.98 }}
+    whileHover={{ scale: 1.05 }}
+    whileTap={{ scale: 0.95 }}
     onClick={onClick}
-    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-black uppercase tracking-widest text-xs transition-all ${
+    className={`flex items-center justify-center gap-3 px-6 py-4 rounded-xl font-black uppercase tracking-[0.2em] text-[10px] sm:text-xs transition-all shadow-lg ${
       primary 
-        ? 'bg-orange-500 text-white shadow-[0_0_20px_rgba(249,115,22,0.3)] hover:bg-orange-400' 
-        : 'bg-white/5 text-white/80 hover:bg-white/10 border border-white/10 backdrop-blur-sm'
+        ? 'bg-orange-500 text-white shadow-orange-500/20 hover:bg-orange-400 border border-orange-400/50' 
+        : 'bg-black/60 text-white/90 hover:text-white hover:bg-black/80 border border-white/10 backdrop-blur-md hover:border-white/30'
     }`}
   >
     {icon}
@@ -568,11 +643,11 @@ const OptionsMenu = ({
     const [newPic, setNewPic] = useState(userProfile.profilePic || '');
 
     const defaultPics = [
-      'https://picsum.photos/seed/tank_alpha/120/120',
-      'https://picsum.photos/seed/tank_bravo/120/120',
-      'https://picsum.photos/seed/tank_charlie/120/120',
-      'https://picsum.photos/seed/tank_delta/120/120',
-      'https://picsum.photos/seed/tank_echo/120/120',
+      'data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2Y5NzMxNiIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjMwIiBmaWxsPSIjZWE1ODBjIi8+PC9zdmc+',
+      'data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzM0ZDgyZiIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjMwIiBmaWxsPSIjMTRhNzI0Ii8+PC9zdmc+',
+      'data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzNkOGJlZiIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjMwIiBmaWxsPSIjMWQ0ZWQ4Ii8+PC9zdmc+',
+      'data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2E4NWRhNyIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjMwIiBmaWxsPSIjNmIwNGFhIi8+PC9zdmc+',
+      'data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2VmNDQ0NCIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjMwIiBmaWxsPSIjYjkxYzFjIi8+PC9zdmc+'
     ];
 
     const handleSave = async () => {
@@ -857,15 +932,11 @@ const IntroCinematic = ({ onComplete }: { onComplete: () => void }) => {
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-[200] bg-neutral-950 flex flex-col items-center justify-center overflow-hidden"
     >
-      {/* War Field Visual */}
-      <div className="absolute inset-0 opacity-60">
-        <img 
-          src="https://images.unsplash.com/photo-1599423300746-b62533397364?auto=format&fit=crop&q=80&w=1920" 
-          alt="War Battlefield" 
-          className="w-full h-full object-cover grayscale"
-          referrerPolicy="no-referrer"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-neutral-950" />
+      {/* War Field Visual (CSS Pattern) */}
+      <div className="absolute inset-0 opacity-30">
+        <div className="absolute inset-0 bg-[radial-gradient(#ffffff05_2px,transparent_2px)] bg-[length:60px_60px]" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(249,115,22,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(249,115,22,0.02)_1px,transparent_1px)] bg-[length:100px_100px]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-transparent to-neutral-950" />
       </div>
 
       {/* Cinematic Animation */}
@@ -1294,6 +1365,22 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   const overlayTimer = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    const handlePopState = (e: PopStateEvent) => {
+      // Re-push state to keep the back-button trap active
+      window.history.pushState({ noBackExitsApp: true }, '');
+      setIsPaused(true);
+    };
+
+    // Push initial trap state
+    window.history.pushState({ noBackExitsApp: true }, '');
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  useEffect(() => {
     const showOverlayAction = () => {
       setShowTacticalOverlay(true);
       if (overlayTimer.current) clearTimeout(overlayTimer.current);
@@ -1435,6 +1522,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   }, [stage]); // Only re-run when stage changes
 
   const obstacles = useRef<Obstacle[]>([]);
+  const roadsRef = useRef<Road[]>([]);
   
   // Generate random obstacles based on stage
   useEffect(() => {
@@ -1477,6 +1565,40 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       });
     }
     obstacles.current = newObstacles;
+
+    // Generate Roads connecting buildings and factories
+    const newRoads: Road[] = [];
+    const buildings = newObstacles.filter(o => o.type === 'BUILDING');
+    const factories = factoriesRef.current;
+    
+    // Connect each building to the nearest factory or other building
+    const nodes = [...buildings.map(b => ({ x: b.x + b.w/2, y: b.y + b.h/2, id: b.id })), 
+                   ...factories.map(f => ({ x: f.x, y: f.y, id: f.id }))];
+    
+    nodes.forEach((node, i) => {
+      let nearest = null;
+      let minDist = Infinity;
+      nodes.forEach((other, j) => {
+        if (i === j) return;
+        const dist = Math.sqrt((node.x - other.x)**2 + (node.y - other.y)**2);
+        if (dist < minDist) {
+          minDist = dist;
+          nearest = other;
+        }
+      });
+
+      if (nearest && minDist < 600) {
+        newRoads.push({
+          id: `road-${i}-${nearest.id}`,
+          startX: node.x,
+          startY: node.y,
+          endX: nearest.x,
+          endY: nearest.y,
+          width: 30
+        });
+      }
+    });
+    roadsRef.current = newRoads;
   }, [stage, terrain, WORLD_WIDTH, WORLD_HEIGHT]); // Re-run if world size or terrain changes
 
   const joystickDir = useRef<Point>({ x: 0, y: 0 });
@@ -2340,7 +2462,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       
       // Draw Terrain Background (Outside World)
       const terrainColors = {
-        GRASSLAND: '#1a3a1a',
+        GRASSLAND: '#244d24', // Mossy border green
         DESERT: '#3a2a1a',
         SNOW: '#2a2a3a',
         HILLS: '#2a3a2a'
@@ -2353,13 +2475,62 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
       // Draw World Floor
       const floorColors = {
-        GRASSLAND: '#2d4d2d',
+        GRASSLAND: '#3d6d3d', // Brighter green for CoC feel
         DESERT: '#c2b280',
         SNOW: '#e0e0f0',
         HILLS: '#4d5d4d'
       };
       ctx.fillStyle = floorColors[terrain];
       ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+      // Checkered pattern for Grassland (CoC style)
+      if (terrain === 'GRASSLAND') {
+        ctx.fillStyle = '#346134'; // Slightly darker square
+        const tileSize = 100;
+        for (let x = 0; x < WORLD_WIDTH; x += tileSize) {
+          for (let y = 0; y < WORLD_HEIGHT; y += tileSize) {
+            if ((Math.floor(x / tileSize) + Math.floor(y / tileSize)) % 2 === 0) {
+              ctx.fillRect(x, y, tileSize, tileSize);
+            }
+          }
+        }
+      }
+
+      // Draw Roads
+      const roadColor = terrain === 'DESERT' ? '#b5a378' : terrain === 'SNOW' ? '#bcd' : '#6b5a45';
+      ctx.strokeStyle = roadColor;
+      ctx.lineWidth = 35;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      roadsRef.current.forEach(road => {
+        // Main path
+        ctx.beginPath();
+        ctx.moveTo(road.startX, road.startY);
+        ctx.lineTo(road.endX, road.endY);
+        ctx.stroke();
+        
+        // Road texture/wear
+        if (settings.quality !== 'low') {
+          ctx.strokeStyle = terrain === 'DESERT' ? '#c2b280' : terrain === 'SNOW' ? '#fff' : '#7b6a55';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([15, 30]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = roadColor;
+          ctx.lineWidth = 35;
+        }
+
+        // Road border/dirt transition
+        if (settings.quality === 'high') {
+          ctx.globalAlpha = 0.3;
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 42;
+          ctx.stroke();
+          ctx.globalAlpha = 1.0;
+          ctx.strokeStyle = roadColor;
+          ctx.lineWidth = 35;
+        }
+      });
 
       // Draw Hill Features
       if (terrain === 'HILLS') {
@@ -2428,6 +2599,20 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         ctx.fill();
       }
 
+      // Random rocks outside
+      ctx.fillStyle = terrain === 'SNOW' ? '#fff' : '#4a4a4a';
+      for (let i = 0; i < 40; i++) {
+        const rx = (Math.sin(i * 765.432) * 0.5 + 0.5) * (WORLD_WIDTH + 2000) - 1000;
+        const ry = i % 2 === 0 ? -150 - Math.random() * 400 : WORLD_HEIGHT + 150 + Math.random() * 400;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + 20, ry - 15);
+        ctx.lineTo(rx + 40, ry);
+        ctx.lineTo(rx + 20, ry + 20);
+        ctx.closePath();
+        ctx.fill();
+      }
+
       // Random trees outside
       ctx.fillStyle = terrain === 'SNOW' ? '#fff' : '#1b5e20';
       for (let i = 0; i < 50; i++) {
@@ -2436,6 +2621,56 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         ctx.beginPath();
         ctx.arc(tx, ty, 20 + Math.random() * 30, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Clash of Clans Style Bushes (Unplayable Area Decorations)
+      for (let i = 0; i < 120; i++) {
+        let bx, by;
+        // Distribute around 4 sides
+        if (i < 30) { // Top
+          bx = (Math.sin(i * 543.21) * 0.5 + 0.5) * (WORLD_WIDTH + 1000) - 500;
+          by = -120 - Math.random() * 200;
+        } else if (i < 60) { // Bottom
+          bx = (Math.sin(i * 543.21) * 0.5 + 0.5) * (WORLD_WIDTH + 1000) - 500;
+          by = WORLD_HEIGHT + 120 + Math.random() * 200;
+        } else if (i < 90) { // Left
+          bx = -120 - Math.random() * 200;
+          by = (Math.sin(i * 543.21) * 0.5 + 0.5) * (WORLD_HEIGHT + 1000) - 500;
+        } else { // Right
+          bx = WORLD_WIDTH + 120 + Math.random() * 200;
+          by = (Math.sin(i * 543.21) * 0.5 + 0.5) * (WORLD_HEIGHT + 1000) - 500;
+        }
+        
+        // Complex bush shape (cluster of round leaves)
+        const baseColor = terrain === 'SNOW' ? '#e0e0e0' : '#1a471a';
+        const topColor = terrain === 'SNOW' ? '#ffffff' : '#2e7d32';
+        
+        ctx.fillStyle = baseColor;
+        // Main body of bush
+        ctx.beginPath();
+        ctx.arc(bx, by, 18, 0, Math.PI * 2);
+        ctx.arc(bx - 12, by + 4, 15, 0, Math.PI * 2);
+        ctx.arc(bx + 12, by + 4, 15, 0, Math.PI * 2);
+        ctx.arc(bx, by - 6, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Highlight layer for depth
+        if (settings.quality !== 'low') {
+          ctx.fillStyle = topColor;
+          ctx.beginPath();
+          ctx.arc(bx - 4, by - 4, 8, 0, Math.PI * 2);
+          ctx.arc(bx + 6, by - 2, 6, 0, Math.PI * 2);
+          ctx.fill();
+          
+          // Little berries or flowers (like CoC)
+          if (terrain === 'GRASSLAND' && (i % 5 === 0)) {
+            ctx.fillStyle = i % 10 === 0 ? '#ff5252' : '#ffd740';
+            ctx.beginPath();
+            ctx.arc(bx + 8, by - 8, 3, 0, Math.PI * 2);
+            ctx.arc(bx - 10, by + 8, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
 
       // Grass tufts outside
@@ -2959,7 +3194,9 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   }, [stage, onGameOver, onVictory, isPaused, upgrades]);
 
   return (
-    <div className="w-full h-screen bg-neutral-900 flex flex-col overflow-hidden relative">
+    <div 
+      className="w-full h-screen bg-neutral-900 flex flex-col overflow-hidden relative"
+    >
       {/* HUD - Single Top Bar (Floating) */}
       <div className="absolute top-0 left-0 right-0 h-14 bg-black/40 backdrop-blur-md border-b border-white/5 flex items-center justify-between px-6 z-50">
         <div className="flex items-center gap-6">
@@ -3227,21 +3464,9 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
                     <button 
                       onClick={() => setCalibrating(true)}
-                      className="w-full py-4 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white font-black uppercase tracking-widest text-[9px] rounded-2xl transition-all flex items-center justify-center gap-3 border border-white/10 mb-2"
+                      className="w-full py-4 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white font-black uppercase tracking-widest text-[9px] rounded-2xl transition-all flex items-center justify-center gap-3 border border-white/10"
                     >
                       <Move size={16} className="text-orange-500" /> Customize Controls
-                    </button>
-
-                    <button 
-                      onClick={() => {
-                        if (confirm('WARNING: THIS WILL PERMANENTLY ERASE ALL COMBAT DATA AND RESTART PROTOCOL. PROCEED?')) {
-                          localStorage.clear();
-                          window.location.reload();
-                        }
-                      }}
-                      className="w-full py-2 text-red-500/40 hover:text-red-500 font-black uppercase tracking-widest text-[9px] transition-colors"
-                    >
-                      Purge Data (Reset Game)
                     </button>
                   </div>
                 </div>
@@ -3681,7 +3906,13 @@ export default function App() {
   };
 
   const handleExit = () => {
+    // Attempt to close app on native platform or window.close
+    if (Capacitor.isNativePlatform()) {
+      (window as any).App?.exitApp();
+    }
     window.close();
+    // Fallback if browser prevents closing
+    window.location.href = "about:blank";
     setGameState('MENU');
   };
 
