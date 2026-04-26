@@ -250,18 +250,15 @@ const MainMenu = ({ onStart, onGarage, onOptions, onExit }: { onStart: () => voi
       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-amber-500/10" />
     </div>
 
-    {/* Enhanced Tactical Overlay */}
-    <div className="absolute inset-0 z-0 opacity-40 pointer-events-none font-mono">
-       <div className="absolute top-10 left-10 p-4 border-l-2 border-t-2 border-amber-500/60 shadow-[0_0_15px_rgba(251,191,36,0.2)]">
-         <div className="flex items-center gap-2">
-           <div className="w-2 h-2 bg-amber-500 rounded-full animate-ping" />
-           <p className="text-[10px] text-amber-500 uppercase font-black tracking-widest">System Link Active</p>
-         </div>
-         <p className="text-[8px] text-amber-200/40 mt-1 uppercase">SAT-COM // ORBITAL // SEC-9</p>
+    {/* Tactical Overlay UI elements */}
+    <div className="absolute inset-0 z-0 opacity-20 pointer-events-none font-mono">
+       <div className="absolute top-10 left-10 p-4 border-l border-t border-orange-500/40">
+         <p className="text-[10px] text-orange-500 uppercase font-black tracking-widest animate-pulse">Scanning...</p>
+         <p className="text-[8px] text-white/40 mt-1 uppercase">LOC: SEC-7.G // FRT-01</p>
        </div>
-       <div className="absolute bottom-10 right-10 p-4 border-r-2 border-b-2 border-amber-500/60 text-right shadow-[0_0_15px_rgba(251,191,36,0.2)]">
-         <p className="text-[8px] text-amber-200/40 uppercase">Battalion // 404 // Heavy Armor</p>
-         <p className="text-[10px] text-amber-500 uppercase font-black mt-1">Ready for Engagement</p>
+       <div className="absolute bottom-10 right-10 p-4 border-r border-b border-orange-500/40 text-right">
+         <p className="text-[8px] text-white/40 uppercase">System Active // V1.0.8</p>
+         <p className="text-[10px] text-orange-500 uppercase font-black mt-1">Ready for Deploy</p>
        </div>
     </div>
 

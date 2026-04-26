@@ -1,12 +1,51 @@
-<svg width="192" height="192" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-  <rect width="100" height="100" fill="#0a0a0a"/>
-  <!-- Tank Tracks -->
-  <rect x="15" y="30" width="70" height="15" rx="4" fill="#1c1917" />
-  <rect x="15" y="65" width="70" height="15" rx="4" fill="#1c1917" />
-  <!-- Tank Body -->
-  <rect x="20" y="35" width="60" height="40" rx="8" fill="#f97316" />
-  <!-- Turret -->
-  <circle cx="50" cy="55" r="18" fill="#ea580c" stroke="#1c1917" strokeWidth="2" />
-  <!-- Barrel -->
-  <rect x="50" y="52" width="40" height="6" rx="2" fill="#1c1917" />
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGrand" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4a3a2a;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0a0a0a;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="tankGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#f97316;stop-opacity:1" />
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+  
+  <!-- Rounded Background -->
+  <rect x="0" y="0" width="512" height="512" rx="100" fill="url(#bgGrand)" />
+  
+  <!-- Tactical Grid -->
+  <path d="M0 128 L512 128 M0 256 L512 256 M0 384 L512 384 M128 0 L128 512 M256 0 L256 512 M384 0 L384 512" stroke="#fbbf24" stroke-width="1" opacity="0.1" />
+  
+  <!-- Tank Silhouette -->
+  <g transform="translate(60, 120) scale(0.5)">
+    <!-- Tracks -->
+    <rect x="50" y="400" width="650" height="100" rx="50" fill="#1a1a1a" stroke="#fbbf24" stroke-width="10" />
+    <!-- Wheels -->
+    <circle cx="120" cy="450" r="40" fill="#fbbf24" />
+    <circle cx="245" cy="450" r="40" fill="#fbbf24" />
+    <circle cx="375" cy="450" r="40" fill="#fbbf24" />
+    <circle cx="505" cy="450" r="40" fill="#fbbf24" />
+    <circle cx="630" cy="450" r="40" fill="#fbbf24" />
+    
+    <!-- Hull -->
+    <path d="M100 400 L650 400 L700 300 L50 300 Z" fill="url(#tankGrad)" filter="url(#glow)" />
+    <rect x="150" y="280" width="450" height="120" rx="20" fill="url(#tankGrad)" />
+    
+    <!-- Turret -->
+    <path d="M250 280 L500 280 L530 200 L220 200 Z" fill="#ea580c" />
+    <path d="M270 200 L480 200 L510 120 L240 120 Z" fill="url(#tankGrad)" />
+    
+    <!-- Cannon -->
+    <rect x="500" y="140" width="400" height="40" rx="10" fill="#1a1a1a" stroke="#fbbf24" stroke-width="5" />
+  </g>
+  
+  <!-- HUD Accents -->
+  <path d="M40 40 L120 40 L120 50 M40 40 L40 120 L50 120" fill="none" stroke="#fbbf24" stroke-width="8" opacity="0.6" />
+  <path d="M472 472 L392 472 L392 462 M472 472 L472 392 L462 392" fill="none" stroke="#fbbf24" stroke-width="8" opacity="0.6" />
+  
+  <text x="256" y="460" font-family="monospace" font-weight="900" font-size="64" fill="#fbbf24" text-anchor="middle" filter="url(#glow)" opacity="0.8">WAR TANK</text>
 </svg>
