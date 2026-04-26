@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Phase 3: Primitives ---
+    function isSignedIn() { return request.auth != null; }
+    // Requirement Pillar: Strictly mandate verified email for writes
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // --- Phase 4: Validation Blueprints ---
+    
+    // User Validation
+    function isValidUser(data) {
+      return (data.keys().hasAll(['username', 'uid']) && data.keys().size() >= 2)
+          && data.username is string && data.username.size() >= 1 && data.username.size() <= 64
+          && data.uid == request.auth.uid
+          && (!data.keys().hasAny(['profilePic']) || (data.profilePic is string && data.profilePic.size() <= 2048))
+          && (!data.keys().hasAny(['stats']) || isValidStats(data.stats))
+          && (!data.keys().hasAny(['settings']) || isValidSettings(data.settings))
+          && (!data.keys().hasAny(['lastPlayed']) || data.lastPlayed == request.time)
+          && (!data.keys().hasAny(['updatedAt']) || data.updatedAt == request.time);
+    }
+
+    function isValidStats(stats) {
+      return stats is map
+          && stats.credits is number && stats.credits >= 0
+          && (!stats.keys().hasAny(['unlockedTanks']) || (stats.unlockedTanks is list && stats.unlockedTanks.size() <= 20))
+          && (!stats.keys().hasAny(['selectedTank']) || (stats.selectedTank is string && stats.selectedTank.size() <= 64))
+          && (!stats.keys().hasAny(['tankStats']) || stats.tankStats is map)
+          && (!stats.keys().hasAny(['difficultyProgress']) || stats.difficultyProgress is map);
+    }
+
+    function isValidSettings(settings) {
+      return settings is map
+          && (!settings.keys().hasAny(['volume']) || (settings.volume is number && settings.volume >= 0 && settings.volume <= 1))
+          && (!settings.keys().hasAny(['quality']) || (settings.quality is string && settings.quality.size() <= 16))
+          && (!settings.keys().hasAny(['difficulty']) || (settings.difficulty is string && settings.difficulty.size() <= 10))
+          && (!settings.keys().hasAny(['joystickSize']) || settings.joystickSize is number)
+          && (!settings.keys().hasAny(['joystickOpacity']) || settings.joystickOpacity is number);
+    }
+
+    // --- Collection Routes ---
+    
+    match /users/{userId} {
+      // Secure List Queries: Evaluation must enforce boundaries
+      // allow list: if isOwner(userId); // list on a single doc ID variable is redundant but safe
+      allow get: if isOwner(userId);
+      
+      // create: Identity Spoofing Guard
+      allow create: if isOwner(userId) 
+                    && isVerified() 
+                    && isValidId(userId)
+                    && isValidUser(incoming());
+
+      // update: Action-Based Update Pattern (Pillar 4)
+      allow update: if isOwner(userId) 
+                    && isVerified()
+                    && isValidId(userId)
+                    && isValidUser(incoming())
+                    // Pillar 9: Immutable UID
+                    && incoming().uid == existing().uid
+                    && (
+                      // Action: General Update
+                      incoming().diff(existing()).affectedKeys().hasOnly([
+                        'username', 'profilePic', 'stats', 'settings', 'lastPlayed', 'updatedAt'
+                      ])
+                    );
+
+      // delete: Ownership check
+      allow delete: if isOwner(userId);
+    }
+  }
+}

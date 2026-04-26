@@ -7,17 +7,19 @@
       "properties": {
         "username": { "type": "string", "description": "The chosen username." },
         "profilePic": { "type": "string", "description": "URL to the profile picture." },
+        "uid": { "type": "string", "description": "The firebase UID." },
         "stats": { "$ref": "PlayerUpgrades" },
         "settings": { "$ref": "GameSettings" },
+        "lastPlayed": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["username"]
+      "required": ["username", "uid"]
     },
     "PlayerUpgrades": {
       "title": "Player Upgrades",
       "type": "object",
       "properties": {
-        "credits": { "type": "number" },
+        "credits": { "type": "number", "minimum": 0 },
         "unlockedTanks": { "type": "array", "items": { "type": "string" } },
         "selectedTank": { "type": "string" },
         "tankStats": { "type": "object" },
@@ -30,7 +32,12 @@
       "properties": {
         "volume": { "type": "number" },
         "quality": { "type": "string" },
-        "difficulty": { "type": "string" }
+        "difficulty": { "type": "string" },
+        "joystickSize": { "type": "number" },
+        "joystickOpacity": { "type": "number" },
+        "fireButtonSize": { "type": "number" },
+        "fireButtonOpacity": { "type": "number" },
+        "hapticIntensity": { "type": "number" }
       }
     }
   },

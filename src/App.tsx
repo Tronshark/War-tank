@@ -38,9 +38,9 @@ import {
   User
 } from 'lucide-react';
 
-import { auth, db } from './lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from './lib/firebase';
 import { signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { useAuthState } from 'react-firebase-hooks/auth';
 
 const TankModelViewer = ({ model, rotation }: { model: string; rotation: number }) => {
@@ -652,7 +652,11 @@ const OptionsMenu = ({
       setUserProfile(updatedProfile);
       localStorage.setItem('war-tank-profile', JSON.stringify(updatedProfile));
       if (user) {
+      try {
         await setDoc(doc(db, 'users', user.uid), updatedProfile, { merge: true });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+      }
       }
       setIsProfileModalOpen(false);
     };
@@ -3535,7 +3539,8 @@ export default function App() {
   // Sync with Firestore
   useEffect(() => {
     if (!user) return;
-    const unsub = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+    const userPath = `users/${user.uid}`;
+    const unsub = onSnapshot(doc(db, userPath), (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
         if (data.username) {
@@ -3553,13 +3558,19 @@ export default function App() {
         }
       } else {
         // Initial sync to cloud if they just signed in
-        setDoc(doc(db, 'users', user.uid), { 
+        const initData = { 
           ...userProfile, 
           stats: upgrades, 
           settings: settings,
-          updatedAt: new Date().toISOString() 
-        }, { merge: true });
+          lastPlayed: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        };
+        setDoc(doc(db, userPath), initData, { merge: true }).catch(error => {
+          handleFirestoreError(error, OperationType.WRITE, userPath);
+        });
       }
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, userPath);
     });
     return () => unsub();
   }, [user]);
@@ -3718,14 +3729,20 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('war-tank-upgrades', JSON.stringify(upgrades));
     if (user) {
-      setDoc(doc(db, 'users', user.uid), { stats: upgrades, updatedAt: new Date().toISOString() }, { merge: true });
+    const userPath = `users/${user.uid}`;
+    setDoc(doc(db, userPath), { stats: upgrades, updatedAt: serverTimestamp() }, { merge: true }).catch(error => {
+      handleFirestoreError(error, OperationType.WRITE, userPath);
+    });
     }
   }, [upgrades, user]);
 
   useEffect(() => {
     localStorage.setItem('war-tank-settings', JSON.stringify(settings));
     if (user) {
-      setDoc(doc(db, 'users', user.uid), { settings: settings, updatedAt: new Date().toISOString() }, { merge: true });
+    const userPath = `users/${user.uid}`;
+    setDoc(doc(db, userPath), { settings: settings, updatedAt: serverTimestamp() }, { merge: true }).catch(error => {
+      handleFirestoreError(error, OperationType.WRITE, userPath);
+    });
     }
   }, [settings, user]);
 
@@ -3829,7 +3846,7 @@ export default function App() {
       if (hideTimeout) clearTimeout(hideTimeout);
       hideTimeout = setTimeout(async () => {
         await StatusBar.hide({ animation: StatusBarAnimation.Fade });
-      }, 3000);
+      }, 2000);
     };
 
     // Initial setup
@@ -3844,7 +3861,7 @@ export default function App() {
       if (gameState === 'PLAYING') {
         StatusBar.hide({ animation: StatusBarAnimation.Fade });
       }
-    }, 10000);
+    }, 2000);
 
     return () => {
       window.removeEventListener('focus', scheduleHide);
@@ -4116,7 +4133,10 @@ export default function App() {
                       localStorage.setItem('war-tank-profile', JSON.stringify(profile));
                       setShowOnboarding(false);
                       if (user) {
-                        setDoc(doc(db, 'users', user.uid), profile, { merge: true });
+                        const userPath = `users/${user.uid}`;
+                        setDoc(doc(db, userPath), profile, { merge: true }).catch(error => {
+                          handleFirestoreError(error, OperationType.WRITE, userPath);
+                        });
                       }
                     }}
                     className="w-full py-5 bg-orange-500 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-[0_10px_40px_rgba(249,115,22,0.4)] hover:bg-orange-400 disabled:opacity-20 disabled:grayscale disabled:cursor-not-allowed transition-all active:scale-95 group"
