@@ -27,6 +27,10 @@ export interface PlayerUpgrades {
   selectedTank: TankModel;
   tankStats: Record<TankModel, TankUpgrades>;
   difficultyProgress: Record<Difficulty, number>;
+  stageStars?: Record<string, number>;
+  missions?: { id: string; title: string; target: number; progress: number; reward: number; claimed?: boolean }[];
+  lastDailyMissionDate?: string;
+  tankSkins?: Record<string, string>;
 }
 
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
@@ -43,6 +47,10 @@ export interface GameSettings {
   tankAnchor: { x: number; y: number };
   difficulty: Difficulty;
   hapticIntensity: number;
+  showMinimap?: boolean;
+  aimAssist?: boolean;
+  lowHpWarning?: boolean;
+  musicEnabled?: boolean;
 }
 
 export interface Point {
@@ -67,6 +75,8 @@ export interface Bullet extends Entity {
   distanceTraveled?: number;
 }
 
+export type EnemyKind = 'NORMAL' | 'SNIPER' | 'RAMMER' | 'BOSS';
+
 export interface Tank extends Entity {
   speed: number;
   cooldown: number;
@@ -74,6 +84,7 @@ export interface Tank extends Entity {
   barrelRotation?: number;
   lives?: number;
   isExitingFactory?: boolean;
+  enemyKind?: EnemyKind;
 }
 
 export type TerrainType = 'GRASSLAND' | 'DESERT' | 'SNOW' | 'HILLS';
@@ -84,7 +95,7 @@ export interface Obstacle {
   y: number;
   w: number;
   h: number;
-  type: 'BUILDING' | 'TREE' | 'ROCK' | 'FRUIT_TREE';
+  type: 'BUILDING' | 'TREE' | 'ROCK' | 'FRUIT_TREE' | 'BARREL' | 'MUD' | 'WALL' | 'SANDBAG';
   health: number;
   maxHealth: number;
 }
@@ -107,7 +118,7 @@ export interface PowerUp {
   id: string;
   x: number;
   y: number;
-  type: 'HEALTH' | 'COIN' | 'AIRDROP';
+  type: 'HEALTH' | 'COIN' | 'AIRDROP' | 'SHIELD' | 'RAPID_FIRE' | 'SPEED' | 'EMP' | 'SPREAD' | 'EXPLOSIVE' | 'PIERCE';
   value: number;
 }
 

@@ -44,23 +44,25 @@ import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'firebase/fires
 import { useAuthState } from 'react-firebase-hooks/auth';
 
 const TankModelViewer = ({ model, rotation }: { model: string; rotation: number }) => {
+  const isT49 = model === 'FOUR';
+  const isP1000 = model === 'EIGHT';
   const getBarrels = () => {
     switch (model) {
-      case 'BASIC': return [{ x: 0, y: -20, z: 15, rot: 0 }];
-      case 'DUAL': return [{ x: 0, y: -20, z: 15, rot: 0 }, { x: 0, y: 20, z: 15, rot: 180 }];
+      case 'BASIC': return [{ x: 0, y: -22, z: 16, rot: 0 }];
+      case 'DUAL': return [{ x: 0, y: -22, z: 16, rot: 0 }, { x: 0, y: 22, z: 16, rot: 180 }];
       case 'FOUR': return [
-        { x: 14, y: 0, z: 15, rot: 90 }, 
-        { x: -14, y: 0, z: 15, rot: -90 },
-        { x: 0, y: 14, z: 15, rot: 180 },
-        { x: 0, y: -14, z: 15, rot: 0 }
+        { x: 18, y: 0, z: 16, rot: 90 },
+        { x: -18, y: 0, z: 16, rot: -90 },
+        { x: 0, y: 18, z: 16, rot: 180 },
+        { x: 0, y: -18, z: 16, rot: 0 }
       ];
       case 'EIGHT': return Array.from({ length: 8 }).map((_, i) => ({
-        x: Math.sin(i * (Math.PI / 4)) * 16,
-        y: Math.cos(i * (Math.PI / 4)) * 16,
-        z: 15,
+        x: Math.sin(i * (Math.PI / 4)) * 19,
+        y: Math.cos(i * (Math.PI / 4)) * 19,
+        z: 16,
         rot: i * 45
       }));
-      default: return [{ x: 0, y: -20, z: 15, rot: 0 }];
+      default: return [{ x: 0, y: -22, z: 16, rot: 0 }];
     }
   };
 
@@ -68,59 +70,64 @@ const TankModelViewer = ({ model, rotation }: { model: string; rotation: number 
     <div className="relative w-48 h-48 [perspective:1000px] flex items-center justify-center">
       <motion.div
         style={{ transformStyle: 'preserve-3d', rotateY: rotation }}
-        animate={{ rotateX: 30 }}
-        className="relative w-24 h-24"
+        animate={{ rotateX: 28 }}
+        className={`relative ${isP1000 ? 'w-28 h-28' : isT49 ? 'w-26 h-26' : 'w-24 h-24'}`}
       >
-        {/* Container for orientation correction - Rotates the entire tank to point right */}
         <div style={{ transform: 'rotateZ(90deg)', transformStyle: 'preserve-3d' }} className="w-full h-full relative">
-          {/* Chassis - Main Body (Container only, removed background to hide bottom) */}
-          <div 
-            className="absolute inset-0 bg-transparent"
-            style={{ transform: 'translateZ(0px)', transformStyle: 'preserve-3d' }}
-          >
-            
-            {/* Top Plate */}
-            <div className="absolute inset-0 bg-neutral-800 border-b-4 border-black/60 rounded-xl" style={{ transform: 'translateZ(12px)' }}>
-              {/* Logo Emblem */}
-              <div className="absolute inset-0 flex items-center justify-center opacity-40 mix-blend-overlay">
-                <svg viewBox="0 0 100 100" className="w-8 h-8 rotate-90">
-                  <rect x="20" y="35" width="60" height="30" rx="4" fill="#f97316" />
-                  <circle cx="50" cy="50" r="12" fill="#ea580c" />
-                  <rect x="50" y="47" width="30" height="6" rx="2" fill="#1c1917" />
-                </svg>
-              </div>
+          <div className="absolute -inset-2 rounded-2xl bg-black/35 blur-md" style={{ transform: 'translateZ(-6px)' }} />
+          <div className="absolute inset-0" style={{ transformStyle: 'preserve-3d' }}>
+            {/* Main hull */}
+            <div className={`absolute inset-0 ${isT49 || isP1000 ? 'rounded-lg' : 'rounded-xl'} border border-orange-500/20 shadow-2xl`}
+              style={{ transform: 'translateZ(12px)', background: 'linear-gradient(135deg, #fb923c 0%, #f97316 45%, #c2410c 100%)' }}>
+              <div className="absolute left-3 top-3 right-3 h-2 rounded-full bg-white/15" />
+              <div className="absolute left-4 top-6 bottom-6 w-4 rounded bg-black/10 border border-white/10" />
+              <div className="absolute right-4 top-6 bottom-6 w-4 rounded bg-black/10 border border-white/10" />
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/10 border border-white/10" />
+              {(isT49 || isP1000) && (
+                <>
+                  <div className="absolute -left-1 -right-1 top-1 h-3 rounded bg-black/20 border border-white/10" />
+                  <div className="absolute -left-1 -right-1 bottom-1 h-3 rounded bg-black/20 border border-white/10" />
+                  <div className="absolute left-2 right-2 top-1/2 -translate-y-1/2 h-5 rounded bg-black/10 border border-white/10" />
+                </>
+              )}
+              {isP1000 && <div className="absolute left-1 top-4 bottom-4 w-5 rounded bg-slate-900/25 border border-amber-400/20" />}
             </div>
-            {/* Side Tracks */}
-            <div className="absolute -left-5 top-1 bottom-1 w-5 bg-black border border-white/10 rounded-l-lg" style={{ transform: 'translateZ(6px) rotateY(-90deg)', transformOrigin: 'right' }} />
-            <div className="absolute -right-5 top-1 bottom-1 w-5 bg-black border border-white/10 rounded-r-lg" style={{ transform: 'translateZ(6px) rotateY(90deg)', transformOrigin: 'left' }} />
+
+            {/* Tracks */}
+            {[-1, 1].map((side) => (
+              <div key={side} className={`absolute top-0 bottom-0 ${isP1000 ? 'w-6' : 'w-5'} rounded-md border border-white/10 overflow-hidden`}
+                style={{
+                  [side === -1 ? 'left' : 'right']: isP1000 ? '-22px' : '-18px',
+                  transform: `translateZ(8px) rotateY(${side === -1 ? -90 : 90}deg)`,
+                  transformOrigin: side === -1 ? 'right' : 'left',
+                  background: 'linear-gradient(180deg,#111 0%,#3a3a3a 50%,#0a0a0a 100%)'
+                }}>
+                {[0,1,2,3,4,5].map((i) => (
+                  <div key={i} className="absolute left-0.5 right-0.5 h-2 rounded-full bg-neutral-500/40" style={{ top: `${6 + i*14}%` }} />
+                ))}
+              </div>
+            ))}
           </div>
 
           {/* Turret */}
-          <div 
-            style={{ transformStyle: 'preserve-3d', transform: 'translateZ(18px)' }}
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-neutral-700 border-2 border-orange-500/50 rounded-lg shadow-2xl"
-          >
-            {/* Top of Turret */}
-            <div className="absolute inset-0 bg-neutral-700 border-b-2 border-black/40 rounded-lg" style={{ transform: 'translateZ(10px)' }}>
-              {/* Turret Logo */}
-              <div className="absolute inset-0 flex items-center justify-center scale-50 opacity-60">
-                <svg viewBox="0 0 100 100" className="w-12 h-12 rotate-[-90deg]">
-                  <rect x="20" y="35" width="60" height="30" rx="4" fill="#f97316" />
-                  <circle cx="50" cy="50" r="10" fill="#ea580c" />
-                </svg>
-              </div>
+          <div style={{ transformStyle: 'preserve-3d', transform: 'translateZ(20px)' }}
+            className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 ${isP1000 ? 'w-18 h-16' : isT49 ? 'w-16 h-14' : 'w-14 h-14'}`}>
+            <div className={`absolute inset-0 ${isT49 || isP1000 ? 'rounded-lg' : 'rounded-full'} border border-white/15 shadow-xl`}
+              style={{ transform: 'translateZ(10px)', background: 'radial-gradient(circle at 35% 35%, #fdba74 0%, #f97316 45%, #9a3412 100%)' }}>
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/20 border border-white/15" />
+              <div className="absolute left-2 top-2 w-4 h-2 rounded-full bg-white/15" />
+              {isP1000 && <div className="absolute right-2 bottom-2 w-3 h-3 bg-slate-900/30 border border-amber-300/30" />}
             </div>
-            
-            {/* Barrels */}
             {getBarrels().map((b, i) => (
-              <div 
-                key={i}
-                className="absolute left-1/2 top-1/2 w-2.5 h-16 bg-gradient-to-t from-orange-700 via-orange-500 to-orange-400 border border-black/40 rounded-full"
-                style={{ 
+              <div key={i}
+                className={`absolute left-1/2 top-1/2 ${isP1000 ? 'w-3 h-18' : 'w-2.5 h-16'} rounded-full border border-black/30`}
+                style={{
                   transform: `translate(-50%, -50%) translate3d(${b.x}px, ${b.y}px, ${b.z}px) rotateZ(${b.rot || 0}deg)`,
-                  boxShadow: b.y < 0 ? '0 -15px 30px rgba(249,115,22,0.5)' : 'none'
-                }}
-              />
+                  background: 'linear-gradient(180deg,#d1d5db 0%,#9ca3af 45%,#4b5563 100%)',
+                  boxShadow: '0 -10px 20px rgba(249,115,22,0.25)'
+                }}>
+                <div className="absolute left-[-2px] right-[-2px] top-1 h-3 rounded-sm bg-slate-700" />
+              </div>
             ))}
           </div>
         </div>
@@ -133,6 +140,7 @@ import { soundManager } from './services/soundService';
 import { StatusBar, StatusBarAnimation } from '@capacitor/status-bar';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
 import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 
 // --- Constants ---
 const BASE_WORLD_WIDTH = 2000;
@@ -283,7 +291,7 @@ const MainMenu = ({ onStart, onGarage, onOptions, onExit }: { onStart: () => voi
       <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full max-w-md mt-2 sm:mt-4">
         <MenuButton icon={<Play size={18} />} label="Start" onClick={onStart} primary />
         <MenuButton icon={<ZapIcon size={18} />} label="Garage" onClick={onGarage} />
-        <MenuButton icon={<Settings size={18} />} label="Options" onClick={onOptions} />
+        <MenuButton icon={<Settings size={18} />} label="Settings" onClick={onOptions} />
         <MenuButton icon={<LogOut size={18} />} label="Exit" onClick={onExit} />
       </div>
     </div>
@@ -327,36 +335,21 @@ const FloatingControls = ({ settings, onMove, onFireChange }: {
     // Only handle if touch started on the overlay itself, not children UI
     if (e.target !== e.currentTarget) return;
 
-    const joystickPx = getPosInPixels(settings.joystickPosition);
-    const firePx = getPosInPixels(settings.fireButtonPosition);
+    const isLeftSide = e.clientX < window.innerWidth / 2;
 
-    const distToJoystick = Math.sqrt(Math.pow(e.clientX - joystickPx.x, 2) + Math.pow(e.clientY - joystickPx.y, 2));
-    const distToFire = Math.sqrt(Math.pow(e.clientX - firePx.x, 2) + Math.pow(e.clientY - firePx.y, 2));
-
-    // Joystick: If touched within range or left half (to keep it easy)
-    if (joystickTouchId.current === null && (distToJoystick < settings.joystickSize || e.clientX < window.innerWidth / 2)) {
+    // Left side: movement joystick (dynamic anchor at touch point)
+    if (isLeftSide && joystickTouchId.current === null) {
       e.currentTarget.setPointerCapture(e.pointerId);
       joystickTouchId.current = e.pointerId;
       setJoystick({
         active: true,
-        base: joystickPx,
+        base: { x: e.clientX, y: e.clientY },
         knob: { x: 0, y: 0 }
       });
-      
-      // Initial move if touched away from center
-      const dx = e.clientX - joystickPx.x;
-      const dy = e.clientY - joystickPx.y;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      const maxRadius = settings.joystickSize / 2;
-      const clampedDist = Math.min(dist, maxRadius);
-      const moveX = dist > 0 ? (dx / dist) * clampedDist : 0;
-      const moveY = dist > 0 ? (dy / dist) * clampedDist : 0;
-      
-      setJoystick(prev => prev ? { ...prev, knob: { x: moveX, y: moveY } } : null);
-      onMove({ x: moveX / maxRadius, y: moveY / maxRadius });
+      onMove({ x: 0, y: 0 });
     } 
-    // Fire Button: If touched within range or right half
-    else if (fireTouchId.current === null && (distToFire < settings.fireButtonSize || e.clientX >= window.innerWidth / 2)) {
+    // Right side: fire
+    else if (!isLeftSide && fireTouchId.current === null) {
       e.currentTarget.setPointerCapture(e.pointerId);
       fireTouchId.current = e.pointerId;
       setIsFiring(true);
@@ -365,10 +358,10 @@ const FloatingControls = ({ settings, onMove, onFireChange }: {
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (e.pointerId === joystickTouchId.current) {
-      const joystickPx = getPosInPixels(settings.joystickPosition);
-      let dx = e.clientX - joystickPx.x;
-      let dy = e.clientY - joystickPx.y;
+    if (e.pointerId === joystickTouchId.current && joystick) {
+      const base = joystick.base;
+      let dx = e.clientX - base.x;
+      let dy = e.clientY - base.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
       const maxRadius = settings.joystickSize / 2;
       
@@ -394,7 +387,7 @@ const FloatingControls = ({ settings, onMove, onFireChange }: {
     }
   };
 
-  const joystickPx = getPosInPixels(settings.joystickPosition);
+  const joystickPx = joystick?.base ?? getPosInPixels(settings.joystickPosition);
   const firePx = getPosInPixels(settings.fireButtonPosition);
 
   return (
@@ -586,12 +579,16 @@ const ControlCalibrator = ({ settings, setSettings, onSave }: {
 const OptionsMenu = ({ 
   settings, 
   setSettings, 
+  upgrades,
+  setUpgrades,
   userProfile, 
   setUserProfile, 
   onBack,
 }: { 
   settings: GameSettings; 
   setSettings: (s: GameSettings) => void; 
+  upgrades: PlayerUpgrades;
+  setUpgrades: React.Dispatch<React.SetStateAction<PlayerUpgrades>>;
   userProfile: UserProfile;
   setUserProfile: (p: UserProfile) => void;
   onBack: () => void;
@@ -623,15 +620,20 @@ const OptionsMenu = ({
   const ProfileIndicator = () => (
     <button 
       onClick={() => setIsProfileModalOpen(true)}
-      className="absolute top-4 right-4 flex items-center justify-center w-10 h-10 bg-orange-500 rounded-full border-2 border-white/20 shadow-lg hover:scale-105 transition-transform overflow-hidden z-50"
+      className="absolute top-4 right-4 flex flex-col items-center gap-1 z-50 group"
     >
-      {userProfile.profilePic ? (
-        <img src={userProfile.profilePic} alt="Profile" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-      ) : (
-        <span className="text-white font-black text-xl leading-none">
-          {userProfile.username ? userProfile.username[0].toUpperCase() : '?'}
-        </span>
-      )}
+      <div className="w-10 h-10 bg-orange-500 rounded-full border-2 border-white/20 shadow-lg group-hover:scale-105 transition-transform overflow-hidden flex items-center justify-center">
+        {userProfile.profilePic ? (
+          <img src={userProfile.profilePic} alt="Profile" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+        ) : (
+          <span className="text-white font-black text-xl leading-none">
+            {userProfile.username ? userProfile.username[0].toUpperCase() : '?'}
+          </span>
+        )}
+      </div>
+      <span className="max-w-[96px] truncate text-[9px] font-black uppercase tracking-widest text-white/70">
+        {userProfile.username || 'Soldier'}
+      </span>
     </button>
   );
 
@@ -671,8 +673,16 @@ const OptionsMenu = ({
         <motion.div 
           initial={{ scale: 0.9, y: 20 }}
           animate={{ scale: 1, y: 0 }}
-          className="w-full max-w-3xl bg-neutral-900 border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh]"
+          className="relative w-full max-w-3xl bg-neutral-900 border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh]"
         >
+          <button 
+            onClick={() => setIsProfileModalOpen(false)} 
+            className="absolute top-4 right-4 z-20 text-white/60 hover:text-white transition-colors p-2 bg-white/5 hover:bg-white/10 rounded-full border border-white/10"
+            aria-label="Close profile"
+          >
+            <X size={20} />
+          </button>
+
           {/* Left Side */}
           <div className="hidden md:flex md:w-1/3 bg-orange-600/10 border-r border-white/5 flex-col items-center justify-center p-8 text-center relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-b from-orange-500/10 to-transparent" />
@@ -683,19 +693,9 @@ const OptionsMenu = ({
 
           {/* Right Side */}
           <div className="flex-1 p-6 sm:p-8 space-y-6">
-            <div className="flex justify-between items-center md:hidden mb-4">
+            <div className="flex justify-between items-center md:hidden mb-4 pr-10">
               <h2 className="text-xl font-black text-white uppercase italic tracking-tighter">User <span className="text-orange-500">Profile</span></h2>
-              <button onClick={() => setIsProfileModalOpen(false)} className="text-white/40 hover:text-white transition-colors">
-                <X size={24} />
-              </button>
             </div>
-            
-            <button 
-              onClick={() => setIsProfileModalOpen(false)} 
-              className="hidden md:absolute md:top-6 md:right-6 text-white/40 hover:text-white transition-colors p-2"
-            >
-              <X size={24} />
-            </button>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-4">
@@ -757,10 +757,10 @@ const OptionsMenu = ({
     <div className="w-full h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-y-auto">
       <button 
         onClick={onBack} 
-        className="absolute top-4 left-4 flex items-center gap-2 text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10 z-50"
+        className="absolute top-4 left-4 flex items-center justify-center text-white/60 hover:text-white transition-colors bg-white/5 p-2 rounded-lg border border-white/10 z-50"
+        aria-label="Back"
       >
-        <ChevronLeft size={16} />
-        <span className="font-black uppercase tracking-widest text-[10px]">Back</span>
+        <ChevronLeft size={18} />
       </button>
 
       <ProfileIndicator />
@@ -790,11 +790,34 @@ const OptionsMenu = ({
               <input type="range" min="0" max="1" step="0.01" value={settings.volume} onChange={(e) => setSettings({ ...settings, volume: parseFloat(e.target.value) })} className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500" />
             </div>
 
-            <div className="pt-4 border-t border-white/5">
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              {[
+                ['showMinimap', 'Minimap'],
+                ['aimAssist', 'Aim Assist'],
+                ['lowHpWarning', 'Low HP Warn'],
+                ['musicEnabled', 'Music'],
+              ].map(([key, label]) => (
+                <button key={key} onClick={() => setSettings({ ...settings, [key]: !(settings as any)[key] } as any)}
+                  className={`py-3 rounded-xl font-black text-[10px] border transition-all ${(settings as any)[key] ? 'bg-orange-500 text-white border-orange-500' : 'bg-white/5 text-white/40 border-white/10'}`}>
+                  {label}: {(settings as any)[key] ? 'ON' : 'OFF'}
+                </button>
+              ))}
+            </div>
+
+            <div className="pt-4 border-t border-white/5 space-y-3">
+              <div className="grid grid-cols-3 gap-2">
+                <button onClick={() => setSettings({ ...settings, joystickSize: 120, fireButtonSize: 90 })} className="py-2 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black text-white/70 uppercase">Compact</button>
+                <button onClick={() => setSettings({ ...settings, joystickSize: 150, fireButtonSize: 100 })} className="py-2 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black text-white/70 uppercase">Default</button>
+                <button onClick={() => setSettings({ ...settings, joystickSize: 180, fireButtonSize: 120 })} className="py-2 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black text-white/70 uppercase">Large</button>
+              </div>
               <button onClick={() => setCalibrating(true)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-white font-black uppercase tracking-widest text-[10px] rounded-2xl flex items-center justify-center gap-3 border border-white/10 transition-all active:scale-[0.98]">
                 <Move size={18} className="text-orange-500" /> 
                 Customize Layout
               </button>
+              <div className="text-[9px] font-black uppercase tracking-widest text-white/40 text-center">
+                Cloud Sync: {auth.currentUser ? 'Signed in (auto-sync enabled)' : 'Offline / Not signed in'}
+              </div>
+              <button onClick={() => setUpgrades(prev => { const skins = { ...(prev.tankSkins||{}) }; const order = ['DEFAULT','CAMO','STEEL','DESERT']; const cur = skins[prev.selectedTank] || 'DEFAULT'; skins[prev.selectedTank] = order[(order.indexOf(cur)+1)%order.length]; return { ...prev, tankSkins: skins }; })} className="w-full py-3 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-white/70">Tank Skin: {(upgrades.tankSkins||{})[upgrades.selectedTank] || 'DEFAULT'}</button>
             </div>
           </div>
         </motion.div>
@@ -908,6 +931,11 @@ const TutorialOverlay = ({ onComplete }: { onComplete: () => void }) => {
 
 const IntroCinematic = ({ onComplete }: { onComplete: () => void }) => {
   const [step, setStep] = useState(0);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
   
   const subtitles = [
     "Welcome to war tank soldier,",
@@ -921,10 +949,10 @@ const IntroCinematic = ({ onComplete }: { onComplete: () => void }) => {
       setTimeout(() => setStep(1), 4000),
       setTimeout(() => setStep(2), 8000),
       setTimeout(() => setStep(3), 12000),
-      setTimeout(() => onComplete(), 16000),
+      setTimeout(() => onCompleteRef.current(), 16000),
     ];
     return () => timers.forEach(t => clearTimeout(t));
-  }, [onComplete]);
+  }, []);
 
   return (
     <motion.div 
@@ -1098,10 +1126,10 @@ const Garage = ({ upgrades, onUpgrade, onToggleAbility, onBack }: { upgrades: Pl
       <div className="absolute top-0 left-0 w-full flex items-center justify-between p-3 sm:p-4 z-[100] pointer-events-none">
         <button 
           onClick={onBack} 
-          className="flex items-center gap-2 text-white/40 hover:text-white transition-all bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto backdrop-blur-sm group"
+          className="flex items-center justify-center text-white/60 hover:text-white transition-all bg-white/5 hover:bg-white/10 p-2 rounded-full border border-white/10 pointer-events-auto backdrop-blur-sm group"
+          aria-label="Back"
         >
-          <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-          <span className="font-black uppercase tracking-widest text-[10px] italic">Exit</span>
+          <ChevronLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
         </button>
 
         <div className="flex items-center gap-2 bg-neutral-900/80 px-4 py-1.5 rounded-full border border-white/10 pointer-events-auto backdrop-blur-sm shadow-xl">
@@ -1351,7 +1379,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   stage: number; 
   upgrades: PlayerUpgrades;
   onGameOver: () => void; 
-  onVictory: () => void;
+  onVictory: (result?: any) => void;
   onReward: (amount: number) => void;
   onRestart: () => void;
   onBack: () => void;
@@ -1444,6 +1472,8 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   const camera = useRef({ x: 0, y: 0 });
 
   // Refs for high-performance game logic (avoids React state lag)
+  const upgradesLiveRef = useRef(upgrades);
+  useEffect(() => { upgradesLiveRef.current = upgrades; }, [upgrades]);
   const currentTankStats = upgrades.tankStats[upgrades.selectedTank];
   const playerRef = useRef<Tank>({
     id: 'player',
@@ -1470,6 +1500,29 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   const flightRef = useRef<Flight | null>(null);
   const lastHitTimeRef = useRef<number>(0);
   const nextFlightTimeRef = useRef<number>(Date.now() + 30000); // First flight after 30s
+  const lakeWreckRef = useRef<{ x: number; y: number; rotation: number; model: string } | null>(null);
+  const lakeWarningRef = useRef<{ seen: boolean }>({ seen: false });
+  const activeEffectsRef = useRef({ shieldUntil: 0, rapidUntil: 0, speedUntil: 0, empUntil: 0, spreadUntil: 0, explosiveUntil: 0, pierceUntil: 0 });
+  const abilityCooldownRef = useRef(0);
+  const [abilityCooldown, setAbilityCooldown] = useState(0);
+  const stageStatsRef = useRef({ kills: 0, damageTaken: 0, shotsFired: 0, startTime: Date.now(), bossSpawned: false });
+  const [bossBanner, setBossBanner] = useState<string | null>(null);
+  const [objectiveHud, setObjectiveHud] = useState({ title: '', progress: 0, target: 1 });
+  const endTriggeredRef = useRef(false);
+
+  const getLake = useCallback(() => ({ x: WORLD_WIDTH * 0.72, y: WORLD_HEIGHT * 0.28, rx: 180, ry: 110, rot: -0.2 }), [WORLD_WIDTH, WORLD_HEIGHT]);
+  const isInLake = useCallback((x: number, y: number, margin = 0) => {
+    const lake = getLake();
+    const dx = x - lake.x;
+    const dy = y - lake.y;
+    const cos = Math.cos(-lake.rot);
+    const sin = Math.sin(-lake.rot);
+    const lx = dx * cos - dy * sin;
+    const ly = dx * sin + dy * cos;
+    const rx = lake.rx + margin;
+    const ry = lake.ry + margin;
+    return ((lx * lx) / (rx * rx) + (ly * ly) / (ry * ry)) <= 1;
+  }, [getLake]);
 
   const triggerHaptic = useCallback((duration: number) => {
     if (settings.hapticIntensity > 0 && navigator.vibrate) {
@@ -1519,7 +1572,19 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
     }));
     factoriesRef.current = initialFactories;
     powerUpsRef.current = [];
-    setHudState(prev => ({ ...prev, factoriesCount: initialFactories.length }));
+    enemiesRef.current = [];
+    bulletsRef.current = [];
+    lakeWreckRef.current = null;
+    lakeWarningRef.current = { seen: false };
+    stageStatsRef.current = { kills: 0, damageTaken: 0, shotsFired: 0, startTime: Date.now(), bossSpawned: false };
+    endTriggeredRef.current = false;
+    setBossBanner(null);
+    const objective = stage % 5 === 0
+      ? { title: 'Boss Hunt: destroy boss + clear factories', target: 1 }
+      : (stage % 2 === 0 ? { title: `Eliminate ${Math.min(5 + stage, 10)} enemies`, target: Math.min(5 + stage, 10) } : { title: 'Clear all factories', target: initialFactories.length });
+    setObjectiveHud({ title: objective.title, progress: 0, target: objective.target });
+    (stageStatsRef.current as any).objective = objective;
+    setHudState(prev => ({ ...prev, factoriesCount: initialFactories.length, enemiesCount: 0 }));
   }, [stage]); // Only re-run when stage changes
 
   const obstacles = useRef<Obstacle[]>([]);
@@ -1529,16 +1594,16 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   useEffect(() => {
     const newObstacles: Obstacle[] = [];
     const count = 15 + stage * 5;
-    const types: ('BUILDING' | 'TREE' | 'ROCK' | 'FRUIT_TREE')[] = 
-      terrain === 'GRASSLAND' ? ['BUILDING', 'TREE', 'FRUIT_TREE', 'ROCK'] :
-      terrain === 'DESERT' ? ['BUILDING', 'ROCK', 'ROCK', 'ROCK'] :
-      terrain === 'SNOW' ? ['BUILDING', 'ROCK', 'TREE', 'TREE'] :
-      ['BUILDING', 'ROCK', 'TREE', 'ROCK'];
+    const types: ('BUILDING' | 'TREE' | 'ROCK' | 'FRUIT_TREE' | 'BARREL' | 'MUD' | 'WALL' | 'SANDBAG')[] = 
+      terrain === 'GRASSLAND' ? ['BUILDING', 'TREE', 'FRUIT_TREE', 'ROCK', 'BARREL', 'MUD', 'WALL', 'SANDBAG'] :
+      terrain === 'DESERT' ? ['BUILDING', 'ROCK', 'ROCK', 'ROCK', 'BARREL', 'MUD', 'SANDBAG'] :
+      terrain === 'SNOW' ? ['BUILDING', 'ROCK', 'TREE', 'TREE', 'BARREL', 'WALL'] :
+      ['BUILDING', 'ROCK', 'TREE', 'ROCK', 'BARREL', 'MUD', 'WALL', 'SANDBAG'];
 
     for (let i = 0; i < count; i++) {
       const type = types[Math.floor(Math.random() * types.length)];
-      const w = type === 'BUILDING' ? 80 + Math.random() * 100 : 40 + Math.random() * 40;
-      const h = type === 'BUILDING' ? 80 + Math.random() * 100 : 40 + Math.random() * 40;
+      const w = type === 'BUILDING' ? 80 + Math.random() * 100 : type === 'MUD' ? 90 + Math.random() * 70 : type === 'BARREL' ? 28 : type === 'WALL' ? 100 + Math.random() * 60 : type === 'SANDBAG' ? 70 + Math.random() * 30 : 40 + Math.random() * 40;
+      const h = type === 'BUILDING' ? 80 + Math.random() * 100 : type === 'MUD' ? 55 + Math.random() * 45 : type === 'BARREL' ? 28 : type === 'WALL' ? 22 : type === 'SANDBAG' ? 26 : 40 + Math.random() * 40;
       
       // Ensure obstacles don't spawn too close to player start or factories
       let x, y;
@@ -1555,14 +1620,23 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         factoriesRef.current.forEach(f => {
           if (Math.sqrt((x - f.x)**2 + (y - f.y)**2) < 150) tooClose = true;
         });
+
+        // Avoid lake area
+        const lake = { x: WORLD_WIDTH * 0.72, y: WORLD_HEIGHT * 0.28, rx: 180, ry: 110, rot: -0.2 };
+        const ldx = x + w / 2 - lake.x;
+        const ldy = y + h / 2 - lake.y;
+        const lcos = Math.cos(-lake.rot); const lsin = Math.sin(-lake.rot);
+        const lx = ldx * lcos - ldy * lsin;
+        const ly = ldx * lsin + ldy * lcos;
+        if (((lx * lx) / ((lake.rx + 50) * (lake.rx + 50)) + (ly * ly) / ((lake.ry + 50) * (lake.ry + 50))) <= 1) tooClose = true;
       } while (tooClose);
 
       newObstacles.push({
         id: `obs-${i}-${Date.now()}`,
         x, y, w, h,
         type,
-        health: type === 'BUILDING' ? 100 : 30,
-        maxHealth: type === 'BUILDING' ? 100 : 30,
+        health: type === 'BUILDING' ? 100 : type === 'BARREL' ? 20 : type === 'MUD' ? 9999 : type === 'WALL' ? 160 : type === 'SANDBAG' ? 90 : 30,
+        maxHealth: type === 'BUILDING' ? 100 : type === 'BARREL' ? 20 : type === 'MUD' ? 9999 : type === 'WALL' ? 160 : type === 'SANDBAG' ? 90 : 30,
       });
     }
     obstacles.current = newObstacles;
@@ -1609,21 +1683,35 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
   useEffect(() => {
     soundManager.setVolume(settings.volume);
     soundManager.startEngine();
-    return () => soundManager.stopEngine();
+    return () => { soundManager.stopEngine(); soundManager.stopMusic(); };
   }, [settings.volume]);
 
   const createExplosion = (x: number, y: number, color: string, count = 10) => {
     soundManager.playExplosion();
     const newParticles: Particle[] = [];
     for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const sp = Math.random() * 6 + 1;
       newParticles.push({
         x,
         y,
-        vx: (Math.random() - 0.5) * 10,
-        vy: (Math.random() - 0.5) * 10,
-        life: 1.0,
-        color,
-        size: Math.random() * 5 + 2,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp,
+        life: 0.9 + Math.random() * 0.4,
+        color: i % 3 === 0 ? '#f59e0b' : color,
+        size: Math.random() * 4 + 2,
+      });
+    }
+    // smoke puff
+    for (let i = 0; i < Math.max(2, Math.floor(count / 3)); i++) {
+      newParticles.push({
+        x: x + (Math.random() - 0.5) * 10,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: (Math.random() - 0.5) * 1.5,
+        vy: -Math.random() * 1.2,
+        life: 1.2 + Math.random() * 0.6,
+        color: 'rgba(80,80,80,0.7)',
+        size: Math.random() * 10 + 8,
       });
     }
     particlesRef.current.push(...newParticles);
@@ -1665,6 +1753,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
   const checkCollision = (x: number, y: number, radius: number) => {
     for (const obs of obstacles.current) {
+      if (obs.type === 'MUD') continue;
       if (x + radius > obs.x && x - radius < obs.x + obs.w &&
           y + radius > obs.y && y - radius < obs.y + obs.h) {
         return obs;
@@ -1672,6 +1761,30 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
     }
     return null;
   };
+
+  const roundRect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  };
+
+  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+  const shadeColor = (hex: string, percent: number) => {
+    const c = hex.replace('#', '');
+    if (c.length !== 6) return hex;
+    const n = parseInt(c, 16);
+    const a = percent / 100;
+    const r = clamp(Math.round(((n >> 16) & 0xff) + 255 * a), 0, 255);
+    const g = clamp(Math.round(((n >> 8) & 0xff) + 255 * a), 0, 255);
+    const b = clamp(Math.round((n & 0xff) + 255 * a), 0, 255);
+    return `rgb(${r},${g},${b})`;
+  };
+  const lightenColor = (hex: string, percent: number) => shadeColor(hex, percent);
 
   const drawTank = (
     ctx: CanvasRenderingContext2D,
@@ -1686,98 +1799,155 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
     model: string = 'BASIC',
     barrelRotation?: number
   ) => {
+    const isT49 = model === 'FOUR';
+    const isP1000 = model === 'EIGHT';
+    const trackW = size * (isP1000 ? 0.32 : isT49 ? 0.30 : 0.28);
+    const trackL = size * (isP1000 ? 1.35 : isT49 ? 1.26 : 1.18);
+    const bodyW = size * (isP1000 ? 1.18 : isT49 ? 1.08 : 0.95);
+    const bodyH = size * (isP1000 ? 0.92 : isT49 ? 0.82 : 0.72);
+    const treadOffset = isMoving ? ((time * 0.12) % 8) : 0;
+
+    // Ground shadow
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, size * 0.05, trackL * 0.58, bodyH * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Hull
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rotation);
 
-    // Treads (Tracks)
-    const trackW = size * 0.25;
-    const trackL = size * 1.1;
-    ctx.fillStyle = '#1a1a1a';
-    
-    // Left Track
-    ctx.fillRect(-trackL/2, -size*0.45, trackL, trackW);
-    // Right Track
-    ctx.fillRect(-trackL/2, size*0.45 - trackW, trackL, trackW);
+    // Tracks
+    const drawTrack = (side: number) => {
+      const y0 = side * (size * 0.42) - trackW / 2;
+      const grad = ctx.createLinearGradient(0, y0, 0, y0 + trackW);
+      grad.addColorStop(0, '#0a0a0a');
+      grad.addColorStop(0.5, '#2a2a2a');
+      grad.addColorStop(1, '#050505');
+      ctx.fillStyle = grad;
+      roundRect(ctx, -trackL / 2, y0, trackL, trackW, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
 
-    // Moving Chain Wheels / Segments
-    if (isMoving) {
-      const offset = (time * 0.2) % 10;
-      ctx.strokeStyle = '#333';
-      ctx.lineWidth = 2;
-      for (let i = -trackL/2; i < trackL/2; i += 10) {
-        const pos = i + offset;
-        if (pos > trackL/2) continue;
-        // Left
+      // Tread segments
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      for (let i = -trackL / 2; i < trackL / 2; i += 8) {
+        const pos = i + treadOffset;
+        if (pos < -trackL / 2 || pos > trackL / 2) continue;
         ctx.beginPath();
-        ctx.moveTo(pos, -size*0.45);
-        ctx.lineTo(pos, -size*0.45 + trackW);
-        ctx.stroke();
-        // Right
-        ctx.beginPath();
-        ctx.moveTo(pos, size*0.45 - trackW);
-        ctx.lineTo(pos, size*0.45);
+        ctx.moveTo(pos, y0 + 2);
+        ctx.lineTo(pos, y0 + trackW - 2);
         ctx.stroke();
       }
-    }
 
-    // Main Body
-    ctx.fillStyle = color;
-    // Base
-    ctx.fillRect(-size/2, -size/3, size, size/1.5);
-    
-    // Camo Pattern (Simple)
-    ctx.fillStyle = 'rgba(0,0,0,0.1)';
-    ctx.fillRect(-size/4, -size/4, size/2, size/2);
-    ctx.fillRect(size/8, size/8, size/4, size/4);
+      // Road wheels
+      for (let i = -2; i <= 2; i++) {
+        const wx = i * (trackL * 0.2);
+        ctx.fillStyle = '#3a3a3a';
+        ctx.beginPath();
+        ctx.arc(wx, y0 + trackW / 2, trackW * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#6b6b6b';
+        ctx.beginPath();
+        ctx.arc(wx, y0 + trackW / 2, trackW * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    drawTrack(-1);
+    drawTrack(1);
 
-    // Turret Base
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(0, 0, size/3, 0, Math.PI * 2);
+    // Hull body
+    const hullGrad = ctx.createLinearGradient(-bodyW / 2, -bodyH / 2, bodyW / 2, bodyH / 2);
+    hullGrad.addColorStop(0, lightenColor(color, 18));
+    hullGrad.addColorStop(0.5, color);
+    hullGrad.addColorStop(1, shadeColor(color, -35));
+    ctx.fillStyle = hullGrad;
+    roundRect(ctx, -bodyW / 2, -bodyH / 2, bodyW, bodyH, 6);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Hatch
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    // Armor plates / details
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-bodyW * 0.35, -bodyH * 0.32, bodyW * 0.28, bodyH * 0.64);
+    ctx.strokeRect(bodyW * 0.05, -bodyH * 0.32, bodyW * 0.28, bodyH * 0.64);
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.fillRect(-bodyW * 0.45, -bodyH * 0.1, bodyW * 0.12, bodyH * 0.2);
+
+    // Front slope highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
     ctx.beginPath();
-    ctx.arc(0, 0, size/6, 0, Math.PI * 2);
+    ctx.moveTo(bodyW * 0.2, -bodyH * 0.45);
+    ctx.lineTo(bodyW * 0.5, -bodyH * 0.2);
+    ctx.lineTo(bodyW * 0.5, bodyH * 0.2);
+    ctx.lineTo(bodyW * 0.2, bodyH * 0.45);
+    ctx.closePath();
     ctx.fill();
 
-    ctx.restore(); // Restore from body rotation
+    // Heavy battleship armor details
+    if (isT49 || isP1000) {
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      roundRect(ctx, -bodyW * 0.52, -bodyH * 0.62, bodyW * 1.04, bodyH * 0.16, 3);
+      ctx.fill();
+      roundRect(ctx, -bodyW * 0.52, bodyH * 0.46, bodyW * 1.04, bodyH * 0.16, 3);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.strokeRect(-bodyW * 0.48, -bodyH * 0.18, bodyW * 0.96, bodyH * 0.36);
+      // side armor bolts
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath(); ctx.arc(i * bodyW * 0.11, -bodyH * 0.55, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(i * bodyW * 0.11, bodyH * 0.55, 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (isP1000) {
+      // extra rear engine block / super-heavy plating
+      ctx.fillStyle = 'rgba(20,20,20,0.25)';
+      roundRect(ctx, -bodyW * 0.55, -bodyH * 0.28, bodyW * 0.2, bodyH * 0.56, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251,146,60,0.25)';
+      ctx.strokeRect(-bodyW * 0.55, -bodyH * 0.28, bodyW * 0.2, bodyH * 0.56);
+    }
 
-    // Turret & Barrels (Independent Rotation)
+    ctx.restore();
+
+    // Turret + barrel
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(barrelRotation ?? rotation);
 
-    // Turret Base (Redraw if needed or just draw here)
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(0, 0, size/3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Hatch
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    ctx.beginPath();
-    ctx.arc(0, 0, size/6, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Barrels
-    ctx.fillStyle = color;
     const drawBarrel = (angle: number) => {
       ctx.save();
       ctx.rotate(angle);
-      // Barrel Tube
-      ctx.fillRect(0, -size*0.1, size*0.8, size*0.2);
-      // Muzzle Brake
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      ctx.fillRect(size*0.7, -size*0.12, size*0.15, size*0.24);
+      const bLen = size * (isP1000 ? 0.95 : isT49 ? 0.9 : 0.85);
+      const bThick = size * (isP1000 ? 0.24 : isT49 ? 0.22 : 0.2);
+      // Barrel shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      roundRect(ctx, size * 0.05, -bThick / 2 + 2, bLen, bThick, 2);
+      ctx.fill();
+      // Barrel
+      const barrelGrad = ctx.createLinearGradient(0, -bThick / 2, 0, bThick / 2);
+      barrelGrad.addColorStop(0, '#6b7280');
+      barrelGrad.addColorStop(0.5, '#d1d5db');
+      barrelGrad.addColorStop(1, '#374151');
+      ctx.fillStyle = barrelGrad;
+      roundRect(ctx, size * 0.05, -bThick / 2, bLen, bThick, 2);
+      ctx.fill();
+      // Muzzle brake
+      ctx.fillStyle = '#374151';
+      roundRect(ctx, size * 0.05 + bLen - size * 0.18, -bThick * 0.72, size * 0.2, bThick * 1.44, 2);
+      ctx.fill();
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(size * 0.05 + bLen - size * 0.02, -bThick * 0.28, size * 0.05, bThick * 0.56);
       ctx.restore();
     };
 
@@ -1792,15 +1962,87 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       for (let i = 0; i < 8; i++) drawBarrel(i * Math.PI / 4);
     }
 
+    // Turret base
+    const turretR = size * (isP1000 ? 0.42 : isT49 ? 0.38 : 0.34);
+    const turretGrad = ctx.createRadialGradient(-size * 0.05, -size * 0.05, size * 0.05, 0, 0, turretR);
+    turretGrad.addColorStop(0, lightenColor(color, 22));
+    turretGrad.addColorStop(1, shadeColor(color, -30));
+    ctx.fillStyle = turretGrad;
+    ctx.beginPath();
+    if (isT49 || isP1000) {
+      roundRect(ctx, -turretR, -turretR * 0.78, turretR * 2, turretR * 1.56, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // armor ring
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeRect(-turretR * 0.7, -turretR * 0.5, turretR * 1.4, turretR);
+    } else {
+      ctx.arc(0, 0, turretR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Hatch/detail
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.arc(-size * 0.05, 0, size * (isP1000 ? 0.16 : 0.14), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.stroke();
+    if (isP1000) {
+      // secondary hatch / radar nub
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.fillRect(size * 0.08, -size * 0.08, size * 0.16, size * 0.16);
+      ctx.strokeStyle = 'rgba(251,191,36,0.35)';
+      ctx.strokeRect(size * 0.08, -size * 0.08, size * 0.16, size * 0.16);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath();
+    ctx.arc(0, 0, turretR, Math.PI * 1.2, Math.PI * 1.8);
+    ctx.stroke();
+
     ctx.restore();
   };
+
+  const triggerAbility = useCallback(() => {
+    const now = Date.now();
+    if (now < abilityCooldownRef.current) return;
+    const p = playerRef.current;
+    const model = upgrades.selectedTank;
+    abilityCooldownRef.current = now + 12000;
+    setAbilityCooldown(12);
+    soundManager.playPower();
+    if (model === 'BASIC') {
+      // shockwave
+      enemiesRef.current = enemiesRef.current.map(e => {
+        const d = Math.hypot(e.x - p.x, e.y - p.y);
+        if (d < 180) { createExplosion(e.x, e.y, '#fb923c', 8); return { ...e, health: e.health - 60 }; }
+        return e;
+      });
+    } else if (model === 'DUAL') {
+      // dash
+      p.x += Math.cos(p.rotation) * 160; p.y += Math.sin(p.rotation) * 160;
+      p.x = Math.max(30, Math.min(WORLD_WIDTH - 30, p.x)); p.y = Math.max(30, Math.min(WORLD_HEIGHT - 30, p.y));
+      createExplosion(p.x, p.y, '#93c5fd', 10);
+    } else if (model === 'FOUR') {
+      activeEffectsRef.current.shieldUntil = now + 6000;
+    } else {
+      activeEffectsRef.current.empUntil = now + 4000;
+      createExplosion(p.x, p.y, '#c4b5fd', 16);
+    }
+  }, [upgrades.selectedTank, WORLD_WIDTH, WORLD_HEIGHT]);
 
   const handleShoot = useCallback(() => {
     if (isPaused) return;
     const now = Date.now();
     const p = playerRef.current;
     const currentTankStats = upgrades.tankStats[upgrades.selectedTank];
-    if (now - p.lastShot < p.cooldown) return;
+    const effectiveCooldown = Date.now() < activeEffectsRef.current.rapidUntil ? p.cooldown * 0.45 : p.cooldown;
+    if (now - p.lastShot < effectiveCooldown) return;
 
     soundManager.playShoot();
     
@@ -1816,7 +2058,9 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       speed: BULLET_SPEED,
       range: PLAYER_BULLET_RANGE,
       distanceTraveled: 0,
-    });
+      pierce: Date.now() < activeEffectsRef.current.pierceUntil,
+      explosive: Date.now() < activeEffectsRef.current.explosiveUntil,
+    } as any);
 
     const newBullets: Bullet[] = [];
     const model = upgrades.selectedTank;
@@ -1844,8 +2088,16 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       }
     }
 
+    if (Date.now() < activeEffectsRef.current.spreadUntil) {
+      const extra = [...newBullets];
+      extra.forEach((b: any) => {
+        newBullets.push({ ...b, id: b.id + '-l', rotation: b.rotation - 0.18, x: p.x + Math.cos(b.rotation - 0.18) * 30, y: p.y + Math.sin(b.rotation - 0.18) * 30 });
+        newBullets.push({ ...b, id: b.id + '-r', rotation: b.rotation + 0.18, x: p.x + Math.cos(b.rotation + 0.18) * 30, y: p.y + Math.sin(b.rotation + 0.18) * 30 });
+      });
+    }
     bulletsRef.current.push(...newBullets);
     playerRef.current.lastShot = now;
+    stageStatsRef.current.shotsFired += 1;
     triggerHaptic(20); // Short haptic for firing
   }, [isPaused, upgrades.selectedTank, upgrades.tankStats, triggerHaptic]);
 
@@ -1929,18 +2181,21 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
     if (!ctx) return;
 
     let animationFrameId: number;
+    lastTime.current = 0;
 
     const update = (time: number) => {
+      const upgrades = upgradesLiveRef.current;
       const vWidth = viewportRef.current.width;
       const vHeight = viewportRef.current.height;
 
       if (isPaused) {
         soundManager.stopEngine();
+        lastTime.current = time;
         animationFrameId = requestAnimationFrame(update);
         return;
       }
       
-      const deltaTime = time - lastTime.current;
+      const deltaTime = lastTime.current === 0 ? 16.67 : (time - lastTime.current);
       lastTime.current = time;
       
       // Cap delta time to avoid huge jumps after tab switch
@@ -1957,9 +2212,13 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       // Acceleration/Friction for smoothness
       const accel = 0.2 * dt;
       const friction = 0.15 * dt;
+      const inLake = isInLake(p.x, p.y);
+      const inMud = obstacles.current.some(o => o.type === 'MUD' && p.x > o.x && p.x < o.x + o.w && p.y > o.y && p.y < o.y + o.h);
+      const speedBoost = Date.now() < activeEffectsRef.current.speedUntil ? 1.35 : 1;
+      const speedFactor = (inLake ? 0.55 : 1) * (inMud ? 0.65 : 1) * speedBoost;
       
-      const targetVx = joystickDir.current.x * p.speed;
-      const targetVy = joystickDir.current.y * p.speed;
+      const targetVx = joystickDir.current.x * p.speed * speedFactor;
+      const targetVy = joystickDir.current.y * p.speed * speedFactor;
       
       // Smoothly interpolate velocity
       velocity.current.x += (targetVx - velocity.current.x) * accel;
@@ -1998,7 +2257,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
       // Auto-Rotate Barrel Logic (Auto Aim)
       let barrelRotation = newRotation;
-      if (currentStats.autoAim) {
+      if (currentStats.autoAim && settings.aimAssist !== false) {
         let nearestEnemy: any = null;
         let minDist = PLAYER_BULLET_RANGE;
         
@@ -2017,14 +2276,15 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
       playerRef.current = { ...p, x: newX, y: newY, rotation: newRotation, barrelRotation };
 
-      if (speedMag > 0.1) {
+      if (speedMag > 0.1 && !isInLake(newX, newY)) {
         createDust(newX, newY, newRotation);
       }
 
       // --- Auto Fire Logic ---
       if (currentStats.autoFire) {
         const now = Date.now();
-        if (now - p.lastShot > p.cooldown) {
+        const effectiveCooldown = Date.now() < activeEffectsRef.current.rapidUntil ? p.cooldown * 0.45 : p.cooldown;
+        if (now - p.lastShot > effectiveCooldown) {
           const model = upgrades.selectedTank;
           const barrelAngles = [0];
           if (model === 'DUAL') barrelAngles.push(Math.PI);
@@ -2152,6 +2412,11 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
           playerX: playerRef.current.x,
           playerY: playerRef.current.y
         });
+        const cd = Math.max(0, Math.ceil((abilityCooldownRef.current - Date.now()) / 1000));
+        setAbilityCooldown(cd);
+        const obj: any = (stageStatsRef.current as any).objective;
+        if (obj) setObjectiveHud({ title: obj.title, progress: obj.progress || 0, target: obj.target || 1 });
+        if (settings.musicEnabled) soundManager.startMusic(); else soundManager.stopMusic();
       }
 
       // Update Bullets
@@ -2184,6 +2449,13 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       const remainingObstacles: Obstacle[] = [];
       obstacles.current.forEach(obs => {
         if (obs.health <= 0) {
+          if (obs.type === 'BARREL') {
+            createExplosion(obs.x + obs.w/2, obs.y + obs.h/2, '#f97316', 22);
+            enemiesRef.current = enemiesRef.current.map(e => {
+              const d = Math.hypot(e.x - (obs.x + obs.w/2), e.y - (obs.y + obs.h/2));
+              return d < 90 ? { ...e, health: e.health - 45 } : e;
+            });
+          }
           // Drop loot (30% chance for buildings/trees)
           if ((obs.type === 'BUILDING' || obs.type === 'TREE' || obs.type === 'FRUIT_TREE') && Math.random() < 0.3) {
             const dropType = Math.random() < 0.6 ? 'COIN' : 'HEALTH';
@@ -2221,8 +2493,17 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
           
           const difficultyScale = stage === 1 ? 0.5 : 1.0;
           const healthScale = settings.difficulty === 'EASY' ? 0.7 : settings.difficulty === 'HARD' ? 1.5 : 1.0;
-          const enemyHealth = (40 + (stage - 1) * 20) * difficultyScale * healthScale;
-          const enemySpeed = (ENEMY_SPEED + (stage - 1) * 0.2) * difficultyScale;
+          const hasBoss = enemiesRef.current.some(e => e.enemyKind === 'BOSS');
+          const roll = Math.random();
+          const enemyKind: any = (!hasBoss && stage % 5 === 0 && roll < 0.2) ? 'BOSS'
+            : roll < 0.2 ? 'SNIPER'
+            : roll < 0.4 ? 'RAMMER'
+            : 'NORMAL';
+          const kindMult = enemyKind === 'BOSS' ? 4.5 : enemyKind === 'SNIPER' ? 0.85 : enemyKind === 'RAMMER' ? 1.2 : 1;
+          const speedMult = enemyKind === 'BOSS' ? 0.55 : enemyKind === 'SNIPER' ? 0.8 : enemyKind === 'RAMMER' ? 1.45 : 1;
+          const cooldownMult = enemyKind === 'BOSS' ? 0.8 : enemyKind === 'SNIPER' ? 1.4 : enemyKind === 'RAMMER' ? 1.2 : 1;
+          const enemyHealth = (40 + (stage - 1) * 20) * difficultyScale * healthScale * kindMult;
+          const enemySpeed = (ENEMY_SPEED + (stage - 1) * 0.2) * difficultyScale * speedMult;
 
           enemiesRef.current.push({
             id: enemyId,
@@ -2233,16 +2514,23 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
             maxHealth: enemyHealth,
             type: 'enemy',
             speed: enemySpeed,
-            cooldown: SHOOT_COOLDOWN * 2,
+            cooldown: SHOOT_COOLDOWN * 2 * cooldownMult,
             lastShot: 0,
             isExitingFactory: true, // New flag to handle entrance logic
+            enemyKind,
           });
+          if (enemyKind === 'BOSS') {
+            stageStatsRef.current.bossSpawned = true;
+            setBossBanner('BOSS INCOMING');
+            setTimeout(() => setBossBanner(null), 2500);
+          }
           return { ...f, productionTimer: 0 };
         }
         return { ...f, productionTimer: newTimer };
       });
 
       // Update Enemies (AI & Collision)
+      const empActive = Date.now() < activeEffectsRef.current.empUntil;
       enemiesRef.current = enemiesRef.current.map(e => {
         let nx = e.x;
         let ny = e.y;
@@ -2260,10 +2548,16 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
           });
           if (isOut) nIsExiting = false;
           nRotation = Math.PI / 2;
+        } else if (empActive) {
+          // stunned by EMP
+          nRotation = e.rotation;
         } else {
           const dx = playerRef.current.x - nx;
           const dy = playerRef.current.y - ny;
           const dist = Math.sqrt(dx * dx + dy * dy);
+          const kind = e.enemyKind || 'NORMAL';
+          const preferredDist = kind === 'SNIPER' ? 280 : kind === 'RAMMER' ? 60 : 150;
+          const shootRange = kind === 'SNIPER' ? 520 : kind === 'BOSS' ? 420 : 350;
           
           let targetRotation = Math.atan2(dy, dx);
           if (settings.difficulty === 'EASY') {
@@ -2273,34 +2567,64 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
           }
           nRotation = targetRotation;
 
-          if (dist > 150) {
+          if (dist > preferredDist) {
             const moveX = Math.cos(targetRotation) * e.speed * dt;
             const moveY = Math.sin(targetRotation) * e.speed * dt;
-            if (!checkCollision(nx + moveX, ny, 20)) nx += moveX;
-            if (!checkCollision(nx, ny + moveY, 20)) ny += moveY;
-            createDust(nx, ny, nRotation);
+            const lakeHasWreck = !!lakeWreckRef.current;
+            const wreck = lakeWreckRef.current;
+            const canSeeWreck = !!(wreck && Math.hypot(nx - wreck.x, ny - wreck.y) < 420);
+            if (canSeeWreck) lakeWarningRef.current.seen = true;
+            const shouldAvoidLake = lakeHasWreck || lakeWarningRef.current.seen;
+
+            const canMoveTo = (tx: number, ty: number) => {
+              if (checkCollision(tx, ty, 20)) return false;
+              if (shouldAvoidLake && isInLake(tx, ty, -10)) return false;
+              return true;
+            };
+
+            if (canMoveTo(nx + moveX, ny)) nx += moveX;
+            else if (shouldAvoidLake && isInLake(nx + moveX, ny, -10)) {
+              // steer around lake
+              const detourY = ny + (ny < getLake().y ? -1 : 1) * e.speed * dt;
+              if (canMoveTo(nx, detourY)) ny = detourY;
+            }
+            if (canMoveTo(nx, ny + moveY)) ny += moveY;
+            else if (shouldAvoidLake && isInLake(nx, ny + moveY, -10)) {
+              const detourX = nx + (nx < getLake().x ? -1 : 1) * e.speed * dt;
+              if (canMoveTo(detourX, ny)) nx = detourX;
+            }
+            if (isInLake(nx, ny)) {
+              // in water - slow down movement / sinking feel
+              nx -= moveX * 0.35;
+              ny -= moveY * 0.35;
+            } else {
+              createDust(nx, ny, nRotation);
+            }
           }
 
           // 2. Shooting
           const now = Date.now();
-          const shootCooldown = settings.difficulty === 'HARD' ? SHOOT_COOLDOWN : SHOOT_COOLDOWN * 2;
-          if (now - nLastShot > shootCooldown && dist < 350) {
+          const baseCooldown = settings.difficulty === 'HARD' ? SHOOT_COOLDOWN : SHOOT_COOLDOWN * 2;
+          const shootCooldown = baseCooldown * ((e.enemyKind === 'BOSS') ? 0.7 : (e.enemyKind === 'SNIPER' ? 1.3 : 1));
+          if (now - nLastShot > shootCooldown && dist < shootRange) {
             const finalRotation = settings.difficulty === 'HARD' ? Math.atan2(dy, dx) : targetRotation;
-            const bullet: Bullet = {
-              id: `bullet-enemy-${now}-${Math.random()}`,
-              x: nx + Math.cos(finalRotation) * 30,
-              y: ny + Math.sin(finalRotation) * 30,
-              rotation: finalRotation,
-              health: 1,
-              maxHealth: 1,
-              type: 'bullet',
-              ownerId: e.id,
-              speed: BULLET_SPEED,
-              range: ENEMY_BULLET_RANGE,
-              distanceTraveled: 0,
-            };
-            bulletsRef.current.push(bullet);
-            createMuzzleFlash(nx, ny, finalRotation);
+            const angles = e.enemyKind === 'BOSS' ? [finalRotation - 0.2, finalRotation, finalRotation + 0.2] : [finalRotation];
+            angles.forEach((a) => {
+              bulletsRef.current.push({
+                id: `bullet-enemy-${now}-${Math.random()}`,
+                x: nx + Math.cos(a) * 30,
+                y: ny + Math.sin(a) * 30,
+                rotation: a,
+                health: 1,
+                maxHealth: 1,
+                type: 'bullet',
+                ownerId: e.id,
+                speed: BULLET_SPEED * (e.enemyKind === 'SNIPER' ? 1.25 : 1),
+                range: e.enemyKind === 'SNIPER' ? ENEMY_BULLET_RANGE + 180 : ENEMY_BULLET_RANGE,
+                distanceTraveled: 0,
+              });
+              createMuzzleFlash(nx, ny, a);
+            });
             nLastShot = now;
             nRotation = finalRotation;
           }
@@ -2321,6 +2645,18 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         });
 
         return { ...e, x: nx, y: ny, rotation: nRotation, isExitingFactory: nIsExiting, lastShot: nLastShot };
+      }).filter(e => {
+        if (isInLake(e.x, e.y, -25)) {
+          if (!lakeWreckRef.current) {
+            lakeWreckRef.current = { x: e.x, y: e.y, rotation: e.rotation, model: 'BASIC' };
+            lakeWarningRef.current.seen = true;
+            createExplosion(e.x, e.y, '#7dd3fc', 18);
+            soundManager.playExplosion();
+          }
+          // this enemy is submerged/wrecked in lake
+          return false;
+        }
+        return true;
       });
 
       // Collision Detection
@@ -2353,8 +2689,15 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
           if (b.ownerId === 'player') {
             const dist = Math.sqrt((b.x - e.x) ** 2 + (b.y - e.y) ** 2);
             if (dist < 25) {
-              health -= upgrades.tankStats[upgrades.selectedTank].damage;
-              createExplosion(b.x, b.y, '#ef4444');
+              health -= upgrades.tankStats[upgrades.selectedTank].damage * ((b as any).explosive ? 1.5 : 1);
+              createExplosion(b.x, b.y, (b as any).explosive ? '#f97316' : '#ef4444', (b as any).explosive ? 10 : 8);
+              if ((b as any).explosive) {
+                enemiesRef.current.forEach((e2: any) => { if (e2.id !== e.id && Math.hypot(e2.x-b.x,e2.y-b.y) < 70) e2.health -= 20; });
+              }
+              if ((b as any).pierce) {
+                (b as any).health = ((b as any).health || 1) - 1;
+                return (b as any).health > -2; // pierce through a few
+              }
               return false;
             }
           }
@@ -2364,15 +2707,26 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
           createExplosion(e.x, e.y, '#ef4444', 30);
           const rewardMultiplier = settings.difficulty === 'EASY' ? 0.5 : settings.difficulty === 'HARD' ? 2 : 1;
           onReward(Math.round(50 * rewardMultiplier)); // Reward for enemy kill
+          stageStatsRef.current.kills += 1;
+          const obj: any = (stageStatsRef.current as any).objective;
+          if (obj && obj.title.includes('Eliminate')) {
+            obj.progress = Math.min(obj.target, (obj.progress || 0) + 1);
+          }
+          if (e.enemyKind === 'BOSS') {
+            const o2: any = (stageStatsRef.current as any).objective;
+            if (o2 && o2.title.includes('Boss Hunt')) o2.progress = 1;
+          }
           
-          // Random Health Pack Drop (20% chance)
-          if (Math.random() < 0.2) {
+          // Random drop
+          const roll = Math.random();
+          const dropType = roll < 0.18 ? 'HEALTH' : roll < 0.28 ? 'COIN' : roll < 0.34 ? 'SHIELD' : roll < 0.40 ? 'RAPID_FIRE' : roll < 0.46 ? 'SPEED' : roll < 0.50 ? 'EMP' : null;
+          if (dropType) {
             powerUpsRef.current.push({
-              id: `hp-${Date.now()}-${Math.random()}`,
+              id: `pu-${Date.now()}-${Math.random()}`,
               x: e.x,
               y: e.y,
-              type: 'HEALTH',
-              value: 30
+              type: dropType as any,
+              value: dropType === 'HEALTH' ? 30 : dropType === 'COIN' ? 50 : 1
             });
           }
         }
@@ -2409,11 +2763,15 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         if (b.ownerId !== 'player') {
           const dist = Math.sqrt((b.x - pState.x) ** 2 + (b.y - pState.y) ** 2);
           if (dist < 25) {
-            if (nowTime > invulnerableUntil.current) {
+            if (nowTime > invulnerableUntil.current && nowTime > activeEffectsRef.current.shieldUntil) {
               pHealth -= BULLET_DAMAGE;
+              stageStatsRef.current.damageTaken += BULLET_DAMAGE;
               lastHitTimeRef.current = Date.now();
               createExplosion(b.x, b.y, '#22c55e');
               triggerHaptic(100); // Stronger haptic for being hit
+              if (settings.lowHpWarning && pHealth / playerRef.current.maxHealth < 0.3) soundManager.playWarning();
+            } else {
+              createExplosion(b.x, b.y, '#60a5fa', 4);
             }
             return false;
           }
@@ -2433,10 +2791,22 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
           velocity.current = { x: 0, y: 0 };
           invulnerableUntil.current = Date.now() + 2000; // 2s invulnerability
         } else {
-          onGameOver();
+          if (!endTriggeredRef.current) { endTriggeredRef.current = true; onGameOver(); }
+          return;
         }
       }
-      if (factoriesRef.current.length === 0 && enemiesRef.current.length === 0) onVictory();
+      if (factoriesRef.current.length === 0 && enemiesRef.current.length === 0) {
+        if (!endTriggeredRef.current) {
+          endTriggeredRef.current = true;
+          const obj: any = (stageStatsRef.current as any).objective;
+          const objectiveComplete = !!obj && ((obj.progress || 0) >= (obj.target || 1));
+          const noHeavyDamage = stageStatsRef.current.damageTaken < 120;
+          const starsEarned = 1 + (objectiveComplete ? 1 : 0) + (objectiveComplete && noHeavyDamage ? 1 : 0);
+          const elapsed = Math.max(1, Math.floor((Date.now() - stageStatsRef.current.startTime) / 1000));
+          onVictory({ starsEarned, objectiveComplete, elapsed, kills: stageStatsRef.current.kills, damageTaken: stageStatsRef.current.damageTaken });
+        }
+        return;
+      }
 
       // Power-up Collection
       powerUpsRef.current = powerUpsRef.current.filter(pu => {
@@ -2444,14 +2814,35 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         if (dist < 40) {
           if (pu.type === 'HEALTH') {
             playerRef.current.health = Math.min(playerRef.current.maxHealth, playerRef.current.health + pu.value);
-            soundManager.playProduction();
+            soundManager.playPickup();
           } else if (pu.type === 'COIN') {
             onReward(pu.value);
-            soundManager.playProduction();
+            soundManager.playPickup();
           } else if (pu.type === 'AIRDROP') {
             playerRef.current.health = playerRef.current.maxHealth;
             onReward(pu.value);
-            soundManager.playProduction();
+            soundManager.playPower();
+          } else if (pu.type === 'SHIELD') {
+            activeEffectsRef.current.shieldUntil = Date.now() + 8000;
+            soundManager.playPower();
+          } else if (pu.type === 'RAPID_FIRE') {
+            activeEffectsRef.current.rapidUntil = Date.now() + 8000;
+            soundManager.playPower();
+          } else if (pu.type === 'SPEED') {
+            activeEffectsRef.current.speedUntil = Date.now() + 8000;
+            soundManager.playPower();
+          } else if (pu.type === 'EMP') {
+            activeEffectsRef.current.empUntil = Date.now() + 3500;
+            soundManager.playPower();
+          } else if (pu.type === 'SPREAD') {
+            activeEffectsRef.current.spreadUntil = Date.now() + 8000;
+            soundManager.playPower();
+          } else if (pu.type === 'EXPLOSIVE') {
+            activeEffectsRef.current.explosiveUntil = Date.now() + 8000;
+            soundManager.playPower();
+          } else if (pu.type === 'PIERCE') {
+            activeEffectsRef.current.pierceUntil = Date.now() + 8000;
+            soundManager.playPower();
           }
           return false;
         }
@@ -2461,9 +2852,9 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       // Draw
       ctx.clearRect(0, 0, vWidth, vHeight);
       
-      // Draw Terrain Background (Outside World)
+      // Draw Terrain Background (Outside World base)
       const terrainColors = {
-        GRASSLAND: '#244d24', // Mossy border green
+        GRASSLAND: '#1f3f1f',
         DESERT: '#3a2a1a',
         SNOW: '#2a2a3a',
         HILLS: '#2a3a2a'
@@ -2473,6 +2864,32 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
       ctx.save();
       ctx.translate(-camera.current.x, -camera.current.y);
+
+      // Forest outside the playable arena (world-fixed, so it doesn't slide with screen)
+      if (terrain === 'GRASSLAND') {
+        const pad = 900;
+        const bgGrad = ctx.createLinearGradient(0, -pad, 0, WORLD_HEIGHT + pad);
+        bgGrad.addColorStop(0, '#2f5a2a');
+        bgGrad.addColorStop(1, '#183618');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(-pad, -pad, WORLD_WIDTH + pad * 2, WORLD_HEIGHT + pad * 2);
+
+        for (let i = 0; i < 260; i++) {
+          const bx = -pad + ((i * 137) % (WORLD_WIDTH + pad * 2));
+          const by = -pad + ((i * 89) % (WORLD_HEIGHT + pad * 2));
+          // Skip drawing dense trees inside arena center (keep border feel)
+          if (bx > -60 && bx < WORLD_WIDTH + 60 && by > -60 && by < WORLD_HEIGHT + 60) continue;
+          const r = 18 + (i % 6) * 7;
+          ctx.fillStyle = 'rgba(0,0,0,0.12)';
+          ctx.beginPath(); ctx.ellipse(bx + 6, by + 8, r * 0.9, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = i % 3 === 0 ? '#1f5d24' : i % 3 === 1 ? '#2e7d32' : '#3f8f3f';
+          ctx.beginPath(); ctx.arc(bx - r * 0.45, by, r * 0.55, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(bx + r * 0.45, by, r * 0.55, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(bx, by - r * 0.4, r * 0.65, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(190, 242, 100, 0.18)';
+          ctx.beginPath(); ctx.arc(bx - r * 0.2, by - r * 0.35, r * 0.25, 0, Math.PI * 2); ctx.fill();
+        }
+      }
 
       // Draw World Floor
       const floorColors = {
@@ -2494,6 +2911,81 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
               ctx.fillRect(x, y, tileSize, tileSize);
             }
           }
+        }
+
+        // Terrain details (visual only)
+        // Large lake
+        const lake = getLake();
+        const lakeX = lake.x;
+        const lakeY = lake.y;
+        ctx.fillStyle = 'rgba(0,0,0,0.15)';
+        ctx.beginPath(); ctx.ellipse(lakeX + 10, lakeY + 10, lake.rx, lake.ry, lake.rot, 0, Math.PI * 2); ctx.fill();
+        const lakeGrad = ctx.createRadialGradient(lakeX - 40, lakeY - 20, 20, lakeX, lakeY, Math.max(lake.rx, lake.ry));
+        lakeGrad.addColorStop(0, '#7dd3fc'); lakeGrad.addColorStop(0.55, '#38bdf8'); lakeGrad.addColorStop(1, '#1d4ed8');
+        ctx.fillStyle = lakeGrad;
+        ctx.beginPath(); ctx.ellipse(lakeX, lakeY, lake.rx, lake.ry, lake.rot, 0, Math.PI * 2); ctx.fill();
+
+        // Wrecked enemy submerged in lake (visible under water)
+        if (lakeWreckRef.current) {
+          const w = lakeWreckRef.current;
+          ctx.save();
+          ctx.beginPath(); ctx.ellipse(lakeX, lakeY, lake.rx, lake.ry, lake.rot, 0, Math.PI * 2); ctx.clip();
+          ctx.globalAlpha = 0.45;
+          drawTank(ctx, w.x, w.y, w.rotation, ENEMY_SIZE, '#7f1d1d', '#450a0a', time, false, w.model || 'BASIC');
+          ctx.globalAlpha = 0.35;
+          ctx.fillStyle = '#0f3d5e';
+          ctx.fillRect(w.x - 50, w.y - 50, 100, 100);
+          ctx.globalAlpha = 1;
+          // bubbles/ripples above wreck
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath(); ctx.arc(w.x - 10 + i * 12, w.y - 18 - i * 4, 3 + i, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Water surface overlay/tint
+        ctx.fillStyle = 'rgba(30, 90, 160, 0.18)';
+        ctx.beginPath(); ctx.ellipse(lakeX, lakeY, lake.rx, lake.ry, lake.rot, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(236, 253, 245, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.ellipse(lakeX - 20 + i*15, lakeY - 10 + i*10, 110 - i*25, 55 - i*12, lake.rot, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Puddles
+        [{x:WORLD_WIDTH*0.25,y:WORLD_HEIGHT*0.72,rx:55,ry:28},{x:WORLD_WIDTH*0.45,y:WORLD_HEIGHT*0.18,rx:40,ry:22},{x:WORLD_WIDTH*0.18,y:WORLD_HEIGHT*0.38,rx:34,ry:18}].forEach((p, idx) => {
+          ctx.fillStyle = 'rgba(0,0,0,0.12)';
+          ctx.beginPath(); ctx.ellipse(p.x+4, p.y+3, p.rx, p.ry, 0.2*idx, 0, Math.PI*2); ctx.fill();
+          const pg = ctx.createRadialGradient(p.x-8, p.y-5, 2, p.x, p.y, p.rx);
+          pg.addColorStop(0,'#93c5fd'); pg.addColorStop(1,'#3b82f6');
+          ctx.fillStyle = pg;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0.2*idx, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle='rgba(255,255,255,0.25)'; ctx.lineWidth=1.5; ctx.stroke();
+        });
+
+        // Dirt patches / terrain variation
+        for (let i = 0; i < 18; i++) {
+          const px = (Math.sin(i * 63.1) * 0.5 + 0.5) * WORLD_WIDTH;
+          const py = (Math.cos(i * 27.7) * 0.5 + 0.5) * WORLD_HEIGHT;
+          const rx = 70 + (i % 5) * 25;
+          const ry = 35 + (i % 4) * 15;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(120, 85, 45, 0.16)' : 'rgba(210, 180, 120, 0.10)';
+          ctx.beginPath(); ctx.ellipse(px, py, rx, ry, (i % 6) * 0.25, 0, Math.PI*2); ctx.fill();
+        }
+
+        // Small stones / ground details
+        for (let i = 0; i < 50; i++) {
+          const sx = (Math.sin(i * 11.3) * 0.5 + 0.5) * WORLD_WIDTH;
+          const sy = (Math.cos(i * 17.9) * 0.5 + 0.5) * WORLD_HEIGHT;
+          ctx.fillStyle = 'rgba(90, 90, 80, 0.25)';
+          ctx.beginPath(); ctx.ellipse(sx, sy, 4 + (i%3), 2.5 + (i%2), i*0.1, 0, Math.PI*2); ctx.fill();
         }
       }
 
@@ -2722,114 +3214,62 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
           ctx.fill();
         }
 
-        if (obs.type === 'BUILDING') {
-          // Crooked effect for damaged buildings
-          if (healthPct < 0.4) {
-            ctx.translate(obs.x + obs.w/2, obs.y + obs.h/2);
-            ctx.rotate((Math.sin(obs.x + time * 0.001) * 0.02)); // Subtle lean
-            ctx.translate(-(obs.x + obs.w/2), -(obs.y + obs.h/2));
-          }
-
-          // Main Body
-          const colorVal = Math.floor(68 * Math.max(0.4, healthPct));
-          ctx.fillStyle = `rgb(${colorVal}, ${colorVal}, ${colorVal})`;
-          ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-          
-          // Texture (Bricks/Panels)
-          if (settings.quality !== 'low') {
-            ctx.strokeStyle = 'rgba(0,0,0,0.1)';
-            ctx.lineWidth = 1;
-            for (let by = obs.y + 5; by < obs.y + obs.h; by += 12) {
-              ctx.beginPath();
-              ctx.moveTo(obs.x, by);
-              ctx.lineTo(obs.x + obs.w, by);
-              ctx.stroke();
-              // Vertical lines for bricks
-              for (let bx = obs.x + (by % 24 === 0 ? 10 : 20); bx < obs.x + obs.w; bx += 20) {
-                ctx.beginPath();
-                ctx.moveTo(bx, by);
-                ctx.lineTo(bx, by + 12);
-                ctx.stroke();
-              }
-            }
-          }
-
-          ctx.strokeStyle = '#222';
+        if (obs.type === 'MUD') {
+          ctx.fillStyle = 'rgba(92, 64, 34, 0.35)';
+          ctx.beginPath(); ctx.ellipse(obs.x + obs.w/2, obs.y + obs.h/2, obs.w/2, obs.h/2, 0.1, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = 'rgba(60,40,20,0.35)'; ctx.stroke();
+        } else if (obs.type === 'BARREL') {
+          const g = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.w, obs.y + obs.h);
+          g.addColorStop(0,'#fca5a5'); g.addColorStop(1,'#b91c1c');
+          ctx.fillStyle = g; roundRect(ctx, obs.x, obs.y, obs.w, obs.h, 6); ctx.fill();
+          ctx.strokeStyle='#7f1d1d'; ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+          ctx.fillStyle='#fde68a'; ctx.fillRect(obs.x+4, obs.y+obs.h/2-3, obs.w-8, 6);
+        } else if (obs.type === 'WALL' || obs.type === 'SANDBAG') {
+          ctx.fillStyle = obs.type === 'WALL' ? '#6b7280' : '#c2a16a';
+          roundRect(ctx, obs.x, obs.y, obs.w, obs.h, 4); ctx.fill();
+          ctx.strokeStyle = obs.type === 'WALL' ? '#374151' : '#8b6b3f'; ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+          ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+          for (let x=obs.x+8; x<obs.x+obs.w; x+=14) { ctx.beginPath(); ctx.moveTo(x, obs.y); ctx.lineTo(x, obs.y+obs.h); ctx.stroke(); }
+        } else if (obs.type === 'BUILDING') {
+          // Top-down building/house
+          const base = Math.floor(75 * Math.max(0.45, healthPct));
+          ctx.fillStyle = `rgb(${base+35}, ${base+30}, ${base+25})`;
+          roundRect(ctx, obs.x, obs.y, obs.w, obs.h, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#2a2a2a';
           ctx.lineWidth = 2;
-          ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
-          
-          // Roof
-          ctx.fillStyle = `rgb(${colorVal - 30}, ${colorVal - 30}, ${colorVal - 30})`;
-          ctx.beginPath();
-          ctx.moveTo(obs.x - 8, obs.y + 5);
-          ctx.lineTo(obs.x + obs.w/2, obs.y - 25);
-          ctx.lineTo(obs.x + obs.w + 8, obs.y + 5);
-          ctx.closePath();
-          ctx.fill();
           ctx.stroke();
-          
-          // Roof Detail (Water Tank or Chimney)
-          if (obs.w > 60) {
-            ctx.fillStyle = '#455a64';
-            ctx.fillRect(obs.x + 15, obs.y - 20, 15, 20);
-            ctx.strokeRect(obs.x + 15, obs.y - 20, 15, 20);
-          }
 
-          // Door
-          ctx.fillStyle = '#3e2723';
-          ctx.fillRect(obs.x + obs.w/2 - 12, obs.y + obs.h - 30, 24, 30);
-          ctx.strokeRect(obs.x + obs.w/2 - 12, obs.y + obs.h - 30, 24, 30);
-          // Door Handle
-          ctx.fillStyle = '#ffd700';
-          ctx.beginPath();
-          ctx.arc(obs.x + obs.w/2 + 6, obs.y + obs.h - 15, 2, 0, Math.PI * 2);
+          // roof inset (top-down)
+          const inset = 8;
+          const roofGrad = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.w, obs.y + obs.h);
+          roofGrad.addColorStop(0, `rgb(${base+20}, ${base+18}, ${base+18})`);
+          roofGrad.addColorStop(1, `rgb(${base-10}, ${base-10}, ${base-10})`);
+          ctx.fillStyle = roofGrad;
+          roundRect(ctx, obs.x + inset, obs.y + inset, obs.w - inset*2, obs.h - inset*2, 4);
           ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+          ctx.stroke();
 
-          // Windows
-          ctx.fillStyle = healthPct < 0.3 ? '#111' : '#81d4fa';
-          for (let wx = 15; wx < obs.w - 15; wx += 30) {
-            for (let wy = 15; wy < obs.h - 40; wy += 30) {
-              const seed = (wx * 13 + wy * 7 + obs.x) % 100;
-              if (healthPct * 100 > seed) {
-                ctx.fillRect(obs.x + wx, obs.y + wy, 15, 15);
-                ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-                ctx.strokeRect(obs.x + wx, obs.y + wy, 15, 15);
-                
-                // Reflection
-                ctx.fillStyle = 'rgba(255,255,255,0.3)';
-                ctx.beginPath();
-                ctx.moveTo(obs.x + wx, obs.y + wy);
-                ctx.lineTo(obs.x + wx + 15, obs.y + wy + 15);
-                ctx.lineTo(obs.x + wx, obs.y + wy + 15);
-                ctx.fill();
-                ctx.fillStyle = healthPct < 0.3 ? '#111' : '#81d4fa';
-              }
-            }
-          }
+          // ridge line
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.beginPath();
+          ctx.moveTo(obs.x + obs.w/2, obs.y + inset);
+          ctx.lineTo(obs.x + obs.w/2, obs.y + obs.h - inset);
+          ctx.stroke();
 
-          // AC Units / Vents
-          if (settings.quality !== 'low' && obs.h > 80) {
-            ctx.fillStyle = '#90a4ae';
-            ctx.fillRect(obs.x + obs.w - 20, obs.y + 40, 15, 15);
-            ctx.strokeStyle = '#455a64';
-            ctx.strokeRect(obs.x + obs.w - 20, obs.y + 40, 15, 15);
-            // Fan detail
+          // small roof details
+          ctx.fillStyle = 'rgba(70, 90, 110, 0.9)';
+          ctx.fillRect(obs.x + obs.w*0.65, obs.y + obs.h*0.35, Math.max(10, obs.w*0.12), Math.max(10, obs.h*0.12));
+          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+          ctx.strokeRect(obs.x + obs.w*0.65, obs.y + obs.h*0.35, Math.max(10, obs.w*0.12), Math.max(10, obs.h*0.12));
+
+          if (healthPct < 0.7) {
+            ctx.strokeStyle = 'rgba(0,0,0,0.45)';
             ctx.beginPath();
-            ctx.arc(obs.x + obs.w - 12.5, obs.y + 47.5, 5, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-
-          // Cracks
-          if (healthPct < 0.8) {
-            ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(obs.x + obs.w * 0.2, obs.y);
-            ctx.lineTo(obs.x + obs.w * 0.4, obs.y + obs.h * 0.3);
-            if (healthPct < 0.5) {
-              ctx.moveTo(obs.x + obs.w, obs.y + obs.h * 0.6);
-              ctx.lineTo(obs.x + obs.w * 0.6, obs.y + obs.h * 0.8);
-            }
+            ctx.moveTo(obs.x + obs.w*0.25, obs.y + obs.h*0.25);
+            ctx.lineTo(obs.x + obs.w*0.45, obs.y + obs.h*0.5);
+            ctx.lineTo(obs.x + obs.w*0.35, obs.y + obs.h*0.75);
             ctx.stroke();
           }
         } else if (obs.type === 'TREE' || obs.type === 'FRUIT_TREE') {
@@ -2930,133 +3370,111 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       factoriesRef.current.forEach(f => {
         ctx.save();
         ctx.translate(f.x, f.y);
-        
+
         // Shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.3)';
-        ctx.fillRect(-45, -45, 115, 115);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(-44, -38, 112, 112);
 
-        // Base structure
-        ctx.fillStyle = '#37474f';
+        // Base platform
+        const baseGrad = ctx.createLinearGradient(-50, -50, 50, 50);
+        baseGrad.addColorStop(0, '#5f6b76');
+        baseGrad.addColorStop(1, '#2f3a42');
+        ctx.fillStyle = baseGrad;
         ctx.fillRect(-50, -50, 100, 100);
-        
-        // Industrial Details
-        ctx.fillStyle = '#263238';
-        ctx.fillRect(-40, -40, 35, 35); // Loading dock
-        ctx.fillRect(15, 15, 30, 30); // Vent
-        
-        // Cooling Tower (Curved structure)
-        ctx.fillStyle = '#455a64';
-        ctx.beginPath();
-        ctx.moveTo(-45, 10);
-        ctx.bezierCurveTo(-55, 10, -55, 45, -45, 45);
-        ctx.lineTo(-25, 45);
-        ctx.bezierCurveTo(-15, 45, -15, 10, -25, 10);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#263238';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Pipes
-        ctx.strokeStyle = '#546e7a';
-        ctx.lineWidth = 8;
-        ctx.beginPath();
-        ctx.moveTo(-50, 25);
-        ctx.lineTo(-25, 25);
-        ctx.lineTo(-25, 50);
-        ctx.stroke();
-        // Pipe Joints
-        ctx.fillStyle = '#263238';
-        ctx.fillRect(-29, 21, 8, 8);
-
-        ctx.strokeStyle = '#263238';
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#1b242b';
+        ctx.lineWidth = 3;
         ctx.strokeRect(-50, -50, 100, 100);
 
-        // Chimneys
-        ctx.fillStyle = '#455a64';
-        // Left Chimney
-        ctx.beginPath();
-        ctx.moveTo(-45, -50);
-        ctx.lineTo(-42, -95);
-        ctx.lineTo(-18, -95);
-        ctx.lineTo(-15, -50);
-        ctx.fill();
-        ctx.fillStyle = '#f44336'; // Red band
-        ctx.fillRect(-41, -88, 20, 6);
-        
-        // Right Chimney
-        ctx.fillStyle = '#455a64';
-        ctx.beginPath();
-        ctx.moveTo(15, -50);
-        ctx.lineTo(18, -95);
-        ctx.lineTo(42, -95);
-        ctx.lineTo(45, -50);
-        ctx.fill();
-        ctx.fillStyle = '#f44336'; // Red band
-        ctx.fillRect(19, -88, 22, 6);
-        
-        // Smoke particles (More voluminous)
-        if (settings.quality !== 'low' && Math.random() > 0.7) {
-          const smokeX = f.x - 30 + Math.random() * 60;
-          const smokeY = f.y - 95;
-          createExplosion(smokeX, smokeY, '#bbb', 1.5);
-          if (Math.random() > 0.5) createExplosion(smokeX + 10, smokeY - 10, '#999', 1);
+        // Top-down factory layout
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        for (let i = -40; i < 50; i += 20) {
+          ctx.beginPath(); ctx.moveTo(i, -50); ctx.lineTo(i, 50); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-50, i); ctx.lineTo(50, i); ctx.stroke();
         }
 
-        // Warning lights
+        // Main roof block
+        ctx.fillStyle = '#4a5a64';
+        roundRect(ctx, -42, -42, 84, 84, 6); ctx.fill();
+        ctx.strokeStyle = '#223038'; ctx.stroke();
+
+        // Courtyard / loading bay (top-down)
+        ctx.fillStyle = '#1f2a31';
+        roundRect(ctx, -34, -10, 28, 42, 4); ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-28, 24, 16, 3); ctx.fillRect(-28, 18, 16, 3);
+
+        // Machinery / vent block
+        ctx.fillStyle = '#2b3942';
+        roundRect(ctx, 8, 8, 28, 28, 4); ctx.fill();
+        ctx.strokeStyle = '#8fa3ad'; ctx.lineWidth = 1;
+        for (let y = 12; y < 32; y += 5) { ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(32, y); ctx.stroke(); }
+
+        // Silo (top-down circle)
+        const siloGrad = ctx.createRadialGradient(-24, 20, 2, -20, 24, 16);
+        siloGrad.addColorStop(0,'#cfd8dc'); siloGrad.addColorStop(1,'#607d8b');
+        ctx.fillStyle = siloGrad;
+        ctx.beginPath(); ctx.arc(-20, 24, 14, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#263238'; ctx.stroke();
+
+        // Chimneys (top-down)
+        [-18, 18].forEach((cx) => {
+          ctx.fillStyle = '#6b7c86';
+          ctx.beginPath(); ctx.arc(cx, -22, 10, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = '#263238'; ctx.stroke();
+          ctx.fillStyle = '#37474f';
+          ctx.beginPath(); ctx.arc(cx, -22, 4, 0, Math.PI*2); ctx.fill();
+        });
+
+        // Smoke
+        if (settings.quality !== 'low' && Math.random() > 0.75) {
+          const smokeX = f.x + (Math.random() > 0.5 ? -18 : 18) + (Math.random() - 0.5) * 6;
+          const smokeY = f.y - 22 + (Math.random() - 0.5) * 6;
+          createExplosion(smokeX, smokeY, 'rgba(120,120,120,0.8)', 2);
+        }
+
+        // Warning light (top-down)
         const pulse = (Math.sin(time * 0.005) + 1) / 2;
-        ctx.fillStyle = `rgba(255, 0, 0, ${pulse})`;
-        ctx.beginPath();
-        ctx.arc(0, -30, 6, 0, Math.PI * 2);
-        ctx.fill();
-        // Glow
-        ctx.shadowBlur = 15 * pulse;
-        ctx.shadowColor = 'red';
-        ctx.stroke();
+        ctx.shadowBlur = 14 * pulse;
+        ctx.shadowColor = '#ff5252';
+        ctx.fillStyle = `rgba(255, 80, 80, ${0.4 + pulse * 0.6})`;
+        ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
 
         // Health bar
-        ctx.fillStyle = '#000';
-        ctx.fillRect(-50, -115, 100, 8);
-        ctx.fillStyle = '#f97316';
-        ctx.fillRect(-50, -115, (f.health / f.maxHealth) * 100, 8);
+        ctx.fillStyle = '#111'; ctx.fillRect(-50, -115, 100, 8);
+        ctx.fillStyle = '#fb923c'; ctx.fillRect(-50, -115, (f.health / f.maxHealth) * 100, 8);
 
-        // Production Display (Integrated into factory wall)
+        // Production Display
         const productionProgress = 1 - (f.productionTimer / f.productionInterval);
         const timeLeft = Math.ceil(f.productionTimer / 1000);
-        
-        // Digital Screen Background
-        ctx.fillStyle = '#1a1a1a';
-        ctx.fillRect(-40, 55, 80, 25);
-        ctx.strokeStyle = '#3b82f6';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(-40, 55, 80, 25);
-        
-        // Progress Bar (Inside Screen)
-        ctx.fillStyle = '#1e3a8a';
-        ctx.fillRect(-35, 72, 70, 4);
-        ctx.fillStyle = '#3b82f6';
-        ctx.fillRect(-35, 72, productionProgress * 70, 4);
-        
-        // Timer Text (Digital Font Style)
-        ctx.fillStyle = '#60a5fa';
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f1720'; ctx.fillRect(-40, 55, 80, 25);
+        ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 1.5; ctx.strokeRect(-40, 55, 80, 25);
+        ctx.fillStyle = '#132a45'; ctx.fillRect(-35, 72, 70, 4);
+        ctx.fillStyle = '#60a5fa'; ctx.fillRect(-35, 72, productionProgress * 70, 4);
+        ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
         ctx.fillText(`DEPLOY: ${timeLeft}s`, 0, 68);
-        
+
         ctx.restore();
       });
 
       // Draw Enemies
       enemiesRef.current.forEach(e => {
-        drawTank(ctx, e.x, e.y, e.rotation, ENEMY_SIZE, '#ef4444', '#991b1b', time, e.speed > 0.1);
+        const kind = e.enemyKind || 'NORMAL';
+        const body = kind === 'BOSS' ? '#a855f7' : kind === 'SNIPER' ? '#38bdf8' : kind === 'RAMMER' ? '#f59e0b' : '#ef4444';
+        const track = kind === 'BOSS' ? '#6b21a8' : kind === 'SNIPER' ? '#0c4a6e' : kind === 'RAMMER' ? '#92400e' : '#991b1b';
+        const size = kind === 'BOSS' ? ENEMY_SIZE * 1.4 : ENEMY_SIZE;
+        drawTank(ctx, e.x, e.y, e.rotation, size, body, track, time, e.speed > 0.1);
         
         // Health bar
         ctx.fillStyle = '#222';
-        ctx.fillRect(e.x - ENEMY_SIZE/2, e.y - ENEMY_SIZE, ENEMY_SIZE, 4);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(e.x - ENEMY_SIZE/2, e.y - ENEMY_SIZE, (e.health / e.maxHealth) * ENEMY_SIZE, 4);
+        ctx.fillRect(e.x - size/2, e.y - size, size, 4);
+        ctx.fillStyle = body;
+        ctx.fillRect(e.x - size/2, e.y - size, (e.health / e.maxHealth) * size, 4);
+        if (kind !== 'NORMAL') {
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(kind === 'BOSS' ? 'BOSS' : kind === 'SNIPER' ? 'SNP' : 'RAM', e.x, e.y - size - 6);
+        }
       });
 
       // Draw Player
@@ -3065,7 +3483,25 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       
       if (!isInvulnerable || Math.floor(Date.now() / 100) % 2 === 0) {
         const speedMag = Math.sqrt(velocity.current.x ** 2 + velocity.current.y ** 2);
-        drawTank(ctx, drawP.x, drawP.y, drawP.rotation, PLAYER_SIZE, '#f97316', '#c2410c', time, speedMag > 0.1, upgrades.selectedTank, drawP.barrelRotation);
+        const skin = (upgrades.tankSkins || {})[upgrades.selectedTank] || 'DEFAULT';
+        const skinColor = skin === 'CAMO' ? '#6b8e4e' : skin === 'STEEL' ? '#64748b' : skin === 'DESERT' ? '#d4a373' : '#f97316';
+        const skinTrack = skin === 'CAMO' ? '#3f5a2a' : skin === 'STEEL' ? '#334155' : skin === 'DESERT' ? '#9a6b3f' : '#c2410c';
+        drawTank(ctx, drawP.x, drawP.y, drawP.rotation, PLAYER_SIZE, skinColor, skinTrack, time, speedMag > 0.1, upgrades.selectedTank, drawP.barrelRotation);
+
+        // Half-submerged effect when in lake
+        if (isInLake(drawP.x, drawP.y)) {
+          const lake = getLake();
+          ctx.save();
+          ctx.beginPath(); ctx.ellipse(lake.x, lake.y, lake.rx, lake.ry, lake.rot, 0, Math.PI * 2); ctx.clip();
+          ctx.fillStyle = 'rgba(30, 120, 190, 0.42)';
+          ctx.fillRect(drawP.x - 48, drawP.y + 2, 96, 50);
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 2; i++) {
+            ctx.beginPath(); ctx.ellipse(drawP.x, drawP.y + 10 + i * 7, 24 + i * 6, 7 + i * 2, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.restore();
+        }
 
         // Health bar
         ctx.fillStyle = '#222';
@@ -3076,15 +3512,24 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
       // Draw Bullets
       bulletsRef.current.forEach(b => {
-        ctx.fillStyle = b.ownerId === 'player' ? '#fbbf24' : '#ef4444';
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.rotation);
+        const isPlayer = b.ownerId === 'player';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = isPlayer ? '#fbbf24' : '#ff6b6b';
+        const grad = ctx.createLinearGradient(-8, 0, 8, 0);
+        grad.addColorStop(0, isPlayer ? '#fff7cc' : '#ffd1d1');
+        grad.addColorStop(1, isPlayer ? '#f59e0b' : '#ef4444');
+        ctx.fillStyle = grad;
+        roundRect(ctx, -7, -2.5, 14, 5, 2);
         ctx.fill();
+        ctx.restore();
       });
 
       // Draw Particles
       particlesRef.current.forEach(p => {
-        ctx.globalAlpha = p.life;
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
@@ -3096,65 +3541,61 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
       powerUpsRef.current.forEach(pu => {
         ctx.save();
         ctx.translate(pu.x, pu.y);
-        
-        // Floating animation
-        const floatY = Math.sin(time * 0.005) * 5;
+        const floatY = Math.sin(time * 0.005 + pu.x * 0.01) * 5;
         ctx.translate(0, floatY);
-        
+        const glow = (Math.sin(time * 0.01) + 1) / 2;
+
         if (pu.type === 'HEALTH') {
-          // Glow
-          const glow = (Math.sin(time * 0.01) + 1) / 2;
-          ctx.shadowBlur = 10 + glow * 10;
-          ctx.shadowColor = '#22c55e';
-          
-          ctx.fillStyle = '#22c55e';
-          ctx.beginPath();
-          ctx.roundRect(-15, -15, 30, 30, 5);
-          ctx.fill();
-          
+          ctx.shadowBlur = 14 + glow * 10;
+          ctx.shadowColor = '#4ade80';
+          const g = ctx.createLinearGradient(-15, -15, 15, 15);
+          g.addColorStop(0, '#86efac'); g.addColorStop(1, '#16a34a');
+          ctx.fillStyle = g;
+          roundRect(ctx, -16, -16, 32, 32, 7); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.stroke();
           ctx.fillStyle = '#fff';
-          // Cross
-          ctx.fillRect(-10, -3, 20, 6);
-          ctx.fillRect(-3, -10, 6, 20);
+          roundRect(ctx, -9, -3, 18, 6, 2); ctx.fill();
+          roundRect(ctx, -3, -9, 6, 18, 2); ctx.fill();
         } else if (pu.type === 'COIN') {
-          // Glow
-          const glow = (Math.sin(time * 0.01) + 1) / 2;
-          ctx.shadowBlur = 10 + glow * 10;
+          ctx.shadowBlur = 14 + glow * 10;
           ctx.shadowColor = '#fbbf24';
-          
-          ctx.fillStyle = '#fbbf24';
-          ctx.beginPath();
-          ctx.arc(0, 0, 15, 0, Math.PI * 2);
-          ctx.fill();
-          
-          ctx.strokeStyle = '#d97706';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          
-          ctx.fillStyle = '#d97706';
-          ctx.font = 'bold 16px Arial';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('$', 0, 0);
+          const g = ctx.createRadialGradient(-4, -4, 2, 0, 0, 16);
+          g.addColorStop(0, '#fde68a'); g.addColorStop(1, '#d97706');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#92400e'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('$', 0, 1);
         } else if (pu.type === 'AIRDROP') {
-          // Crate visual
-          ctx.fillStyle = '#795548';
-          ctx.fillRect(-20, -20, 40, 40);
-          ctx.strokeStyle = '#3e2723';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(-20, -20, 40, 40);
-          
-          // Parachute
-          ctx.fillStyle = '#fff';
-          ctx.beginPath();
-          ctx.arc(0, -30, 25, Math.PI, 0);
-          ctx.fill();
-          
-          // Crate details
-          ctx.fillStyle = '#fff';
-          ctx.font = 'bold 10px Arial';
-          ctx.textAlign = 'center';
-          ctx.fillText('SUPPLY', 0, 5);
+          ctx.shadowBlur = 12; ctx.shadowColor = 'rgba(255,255,255,0.25)';
+          // parachute
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.arc(0, -34, 26, Math.PI, 0); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#cbd5e1'; ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1;
+          [-18,-6,6,18].forEach((ox) => { ctx.beginPath(); ctx.moveTo(ox, -18); ctx.lineTo(ox*0.4, -10); ctx.stroke(); });
+          // crate
+          const cg = ctx.createLinearGradient(-20, -20, 20, 20);
+          cg.addColorStop(0, '#a16207'); cg.addColorStop(1, '#713f12');
+          ctx.fillStyle = cg; roundRect(ctx, -20, -20, 40, 40, 4); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = '#3f2208'; ctx.lineWidth = 2; ctx.strokeRect(-20, -20, 40, 40);
+          ctx.strokeStyle = '#fcd34d'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.moveTo(0, -20); ctx.lineTo(0, 20); ctx.stroke();
+          ctx.fillStyle = '#fff7cc'; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'center';
+          ctx.fillText('SUPPLY', 0, 6);
+        } else if (pu.type === 'SHIELD' || pu.type === 'RAPID_FIRE' || pu.type === 'SPEED' || pu.type === 'EMP' || pu.type === 'SPREAD' || pu.type === 'EXPLOSIVE' || pu.type === 'PIERCE') {
+          const colors: any = { SHIELD: ['#93c5fd','#2563eb','S'], RAPID_FIRE: ['#fdba74','#ea580c','R'], SPEED: ['#86efac','#16a34a','V'], EMP: ['#d8b4fe','#7c3aed','E'], SPREAD: ['#fef08a','#ca8a04','W'], EXPLOSIVE: ['#fca5a5','#dc2626','X'], PIERCE: ['#99f6e4','#0f766e','P'] };
+          const [c1,c2,label] = colors[pu.type];
+          ctx.shadowBlur = 14 + glow * 8; ctx.shadowColor = c2;
+          const g = ctx.createLinearGradient(-16,-16,16,16); g.addColorStop(0,c1); g.addColorStop(1,c2);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,16,0,Math.PI*2); ctx.fill();
+          ctx.shadowBlur = 0; ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=2; ctx.stroke();
+          ctx.fillStyle='#fff'; ctx.font='bold 14px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(label,0,1);
         }
         ctx.restore();
       });
@@ -3192,7 +3633,7 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
 
     animationFrameId = requestAnimationFrame(update);
     return () => cancelAnimationFrame(animationFrameId);
-  }, [stage, onGameOver, onVictory, isPaused, upgrades]);
+  }, [stage, onGameOver, onVictory, isPaused]);
 
   return (
     <div 
@@ -3280,9 +3721,33 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
         {/* Tactical Status Overlay (Simulated System Bar) */}
         <TacticalOverlay visible={showTacticalOverlay} />
 
+        {/* Objective / Boss HUD */}
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2 pointer-events-none">
+          <div className="px-3 py-1.5 rounded-full bg-black/50 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/80">
+            Objective: {objectiveHud.title} ({Math.min(objectiveHud.progress, objectiveHud.target)}/{objectiveHud.target})
+          </div>
+          {bossBanner && (
+            <div className="px-4 py-2 rounded-xl bg-red-600/80 border border-red-300/40 text-white font-black uppercase tracking-[0.2em] text-xs shadow-lg animate-pulse">
+              {bossBanner}
+            </div>
+          )}
+          {enemiesRef.current.some(e => e.enemyKind === 'BOSS') && (() => {
+            const b = enemiesRef.current.find(e => e.enemyKind === 'BOSS');
+            if (!b) return null;
+            return (
+              <div className="w-56">
+                <div className="text-[8px] text-purple-200 font-black uppercase tracking-widest mb-1 text-center">Boss HP</div>
+                <div className="h-2 bg-black/60 border border-purple-300/30 rounded-full overflow-hidden">
+                  <div className="h-full bg-purple-500" style={{ width: `${Math.max(0, (b.health / b.maxHealth) * 100)}%` }} />
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+
         {/* Minimap Overlay */}
         <AnimatePresence>
-          {isMapOpen && (
+          {isMapOpen && settings.showMinimap !== false && (
             <motion.div 
               initial={{ opacity: 0, scale: 0.9, x: 20, y: -20 }}
               animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
@@ -3331,13 +3796,18 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
                   {enemiesRef.current.map(e => (
                     <div 
                       key={e.id}
-                      className="absolute w-2 h-2 bg-red-500 rounded-full"
+                      className={`absolute rounded-full ${e.enemyKind === 'BOSS' ? 'w-3 h-3 bg-purple-500' : 'w-2 h-2 bg-red-500'}`}
                       style={{ 
                         left: `${(e.x / WORLD_WIDTH) * 100}%`, 
                         top: `${(e.y / WORLD_HEIGHT) * 100}%`,
                         transform: 'translate(-50%, -50%)'
                       }}
                     />
+                  ))}
+                  {/* Powerups on minimap */}
+                  {powerUpsRef.current.map(p => (
+                    <div key={p.id} className="absolute w-1.5 h-1.5 bg-cyan-300 rounded-full"
+                      style={{ left: `${(p.x / WORLD_WIDTH) * 100}%`, top: `${(p.y / WORLD_HEIGHT) * 100}%`, transform: 'translate(-50%,-50%)' }} />
                   ))}
                   {/* Flight on minimap */}
                   {flightRef.current && (
@@ -3484,6 +3954,15 @@ const Game = ({ settings, setSettings, stage, upgrades, onGameOver, onVictory, o
             onFireChange={(firing) => { isFiring.current = firing; }}
           />
         )}
+        {isTouchDevice && (
+          <button
+            onPointerDown={(e) => { e.preventDefault(); triggerAbility(); }}
+            className="absolute z-50 right-4 bottom-28 w-16 h-16 rounded-full border border-cyan-300/40 bg-cyan-500/20 backdrop-blur-md text-cyan-100 font-black text-[10px] uppercase tracking-wider shadow-lg active:scale-95"
+            style={{ opacity: abilityCooldown > 0 ? 0.55 : 0.95 }}
+          >
+            {abilityCooldown > 0 ? `${abilityCooldown}s` : 'Skill'}
+          </button>
+        )}
 
         {/* Control Calibrator Overlay */}
         <AnimatePresence>
@@ -3535,6 +4014,13 @@ export default function App() {
   });
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [user] = useAuthState(auth);
+  const upgradesRef = useRef<PlayerUpgrades | null>(null);
+  const settingsRef = useRef<GameSettings | null>(null);
+  const profileRef = useRef<UserProfile>(userProfile);
+  const lastSyncedUpgradesRef = useRef<string>('');
+  const lastSyncedSettingsRef = useRef<string>('');
+
+  useEffect(() => { profileRef.current = userProfile; }, [userProfile]);
 
   // Sync with Firestore
   useEffect(() => {
@@ -3545,23 +4031,39 @@ export default function App() {
         const data = docSnap.data();
         if (data.username) {
           const profile = { username: data.username, profilePic: data.profilePic };
-          setUserProfile(profile);
-          localStorage.setItem('war-tank-profile', JSON.stringify(profile));
+          const profileJson = JSON.stringify(profile);
+          if (profileJson !== JSON.stringify(profileRef.current)) {
+            setUserProfile(profile);
+            localStorage.setItem('war-tank-profile', JSON.stringify(profile));
+          }
         }
         if (data.stats) {
-          setUpgrades(data.stats);
-          localStorage.setItem('war-tank-upgrades', JSON.stringify(data.stats));
+          const statsJson = JSON.stringify(data.stats);
+          if (statsJson !== lastSyncedUpgradesRef.current) {
+            lastSyncedUpgradesRef.current = statsJson;
+            setUpgrades(data.stats);
+            localStorage.setItem('war-tank-upgrades', JSON.stringify(data.stats));
+          }
         }
         if (data.settings) {
-          setSettings(data.settings);
-          localStorage.setItem('war-tank-settings', JSON.stringify(data.settings));
+          const settingsJson = JSON.stringify(data.settings);
+          if (settingsJson !== lastSyncedSettingsRef.current) {
+            lastSyncedSettingsRef.current = settingsJson;
+            setSettings(data.settings);
+            localStorage.setItem('war-tank-settings', JSON.stringify(data.settings));
+          }
         }
       } else {
         // Initial sync to cloud if they just signed in
+        const initUpgrades = upgradesRef.current ?? JSON.parse(localStorage.getItem('war-tank-upgrades') || 'null');
+        const initSettings = settingsRef.current ?? JSON.parse(localStorage.getItem('war-tank-settings') || 'null');
+        const initProfile = profileRef.current;
+        if (!initUpgrades || !initSettings) return;
         const initData = { 
-          ...userProfile, 
-          stats: upgrades, 
-          settings: settings,
+          ...initProfile, 
+          uid: user.uid,
+          stats: initUpgrades, 
+          settings: initSettings,
           lastPlayed: serverTimestamp(),
           updatedAt: serverTimestamp()
         };
@@ -3623,6 +4125,10 @@ export default function App() {
     tankAnchor: { x: 50, y: 50 },
     difficulty: 'MEDIUM',
     hapticIntensity: 0.5,
+    showMinimap: true,
+    aimAssist: true,
+    lowHpWarning: true,
+    musicEnabled: false,
   });
 
   const [upgrades, setUpgrades] = useState<PlayerUpgrades>({
@@ -3639,7 +4145,10 @@ export default function App() {
       EASY: 1,
       MEDIUM: 1,
       HARD: 1
-    }
+    },
+    stageStars: {},
+    missions: [],
+    lastDailyMissionDate: ''
   });
 
   // Load persistence
@@ -3702,7 +4211,7 @@ export default function App() {
     });
   };
 
-  const completeIntro = () => {
+  const completeIntro = useCallback(() => {
     const hasSeenIntro = localStorage.getItem('war-tank-intro-seen');
     if (!hasSeenIntro) {
       localStorage.setItem('war-tank-intro-seen', 'true');
@@ -3711,7 +4220,7 @@ export default function App() {
       setShowOnboarding(true);
     }
     setGameState('MENU');
-  };
+  }, [userProfile.username]);
 
   const completeTutorial = () => {
     localStorage.setItem('war-tank-tutorial-seen', 'true');
@@ -3727,22 +4236,30 @@ export default function App() {
 
   // Save persistence + cloud sync
   useEffect(() => {
-    localStorage.setItem('war-tank-upgrades', JSON.stringify(upgrades));
+    const json = JSON.stringify(upgrades);
+    upgradesRef.current = upgrades;
+    localStorage.setItem('war-tank-upgrades', json);
     if (user) {
-    const userPath = `users/${user.uid}`;
-    setDoc(doc(db, userPath), { stats: upgrades, updatedAt: serverTimestamp() }, { merge: true }).catch(error => {
-      handleFirestoreError(error, OperationType.WRITE, userPath);
-    });
+      if (json === lastSyncedUpgradesRef.current) return;
+      lastSyncedUpgradesRef.current = json;
+      const userPath = `users/${user.uid}`;
+      setDoc(doc(db, userPath), { stats: upgrades, updatedAt: serverTimestamp() }, { merge: true }).catch(error => {
+        handleFirestoreError(error, OperationType.WRITE, userPath);
+      });
     }
   }, [upgrades, user]);
 
   useEffect(() => {
-    localStorage.setItem('war-tank-settings', JSON.stringify(settings));
+    const json = JSON.stringify(settings);
+    settingsRef.current = settings;
+    localStorage.setItem('war-tank-settings', json);
     if (user) {
-    const userPath = `users/${user.uid}`;
-    setDoc(doc(db, userPath), { settings: settings, updatedAt: serverTimestamp() }, { merge: true }).catch(error => {
-      handleFirestoreError(error, OperationType.WRITE, userPath);
-    });
+      if (json === lastSyncedSettingsRef.current) return;
+      lastSyncedSettingsRef.current = json;
+      const userPath = `users/${user.uid}`;
+      setDoc(doc(db, userPath), { settings: settings, updatedAt: serverTimestamp() }, { merge: true }).catch(error => {
+        handleFirestoreError(error, OperationType.WRITE, userPath);
+      });
     }
   }, [settings, user]);
 
@@ -3919,39 +4436,63 @@ export default function App() {
     setGameState('PLAYING');
   };
 
-  const handleExit = () => {
-    // Attempt to close app on native platform or window.close
-    if (Capacitor.isNativePlatform()) {
-      (window as any).App?.exitApp();
+  const handleExit = async () => {
+    // Close game/app (no browser fallback)
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await CapacitorApp.exitApp();
+        return;
+      }
+    } catch {
+      // ignore
     }
     window.close();
-    // Fallback if browser prevents closing
-    window.location.href = "about:blank";
-    setGameState('MENU');
   };
 
-  const handleVictory = () => {
+  const [lastStageResult, setLastStageResult] = useState<any>(null);
+  const handleVictory = useCallback((result?: any) => {
     const next = stage + 1;
+    const objectiveComplete = !!result?.objectiveComplete;
+    const starsEarned = result?.starsEarned ?? 1;
+    setLastStageResult(result || { starsEarned, objectiveComplete, elapsed: 0, kills: 0, damageTaken: 0 });
     setUpgrades(prev => {
       const newProgress = { 
         ...prev.difficultyProgress, 
         [settings.difficulty]: Math.max(prev.difficultyProgress[settings.difficulty], next) 
       };
-      return { ...prev, difficultyProgress: newProgress };
+      const key = `${settings.difficulty}-${stage}`;
+      const stageStars = { ...(prev.stageStars || {}) };
+      stageStars[key] = Math.max(stageStars[key] || 0, starsEarned);
+      const missions = (prev.missions && prev.missions.length ? prev.missions : [{ id: 'daily-win', title: 'Win 1 battle', target: 1, progress: 0, reward: 200, claimed: false }]).map(m =>
+        m.id === 'daily-win' ? { ...m, progress: Math.min(m.target, (m.progress || 0) + 1) } : m
+      );
+      const claimBonus = missions.find(m => m.id === 'daily-win' && m.progress >= m.target && !m.claimed);
+      const finalMissions = missions.map(m => m.id === 'daily-win' && m.progress >= m.target && !m.claimed ? { ...m, claimed: true } : m);
+      return { ...prev, difficultyProgress: newProgress, stageStars, missions: finalMissions, credits: prev.credits + (claimBonus ? claimBonus.reward : 0) + (starsEarned * 75) };
     });
     setMaxStage(prev => Math.max(prev, next));
     setGameState('VICTORY');
-  };
+  }, [stage, settings.difficulty]);
 
-  const nextStage = () => {
-    const next = stage + 1;
-    setStage(next);
-    setGameState('PLAYING');
-  };
+  const nextStage = useCallback(() => {
+    setStage(prev => {
+      const next = prev + 1;
+      setGameState('PLAYING');
+      return next;
+    });
+  }, []);
 
-  const resetGame = () => {
+  const resetGame = useCallback(() => {
     setGameState('MENU');
-  };
+  }, []);
+
+  const handleReward = useCallback((amount: number) => {
+    setUpgrades(prev => ({ ...prev, credits: prev.credits + amount }));
+  }, []);
+
+  const handleGameOver = useCallback(() => {
+    setGameState('GAMEOVER');
+  }, []);
 
   return (
     <div className="w-full h-screen bg-black select-none overflow-hidden">
@@ -4000,6 +4541,8 @@ export default function App() {
             <OptionsMenu 
               settings={settings} 
               setSettings={setSettings} 
+              upgrades={upgrades}
+              setUpgrades={setUpgrades}
               userProfile={userProfile}
               setUserProfile={setUserProfile}
               onBack={() => setGameState('MENU')} 
@@ -4014,9 +4557,9 @@ export default function App() {
               setSettings={setSettings}
               stage={stage}
               upgrades={upgrades}
-              onGameOver={() => setGameState('GAMEOVER')} 
+              onGameOver={handleGameOver} 
               onVictory={handleVictory} 
-              onReward={(amount) => setUpgrades(prev => ({ ...prev, credits: prev.credits + amount }))}
+              onReward={handleReward}
               onRestart={() => {
                 setGameState('MENU');
                 setTimeout(() => setGameState('PLAYING'), 50);
@@ -4063,6 +4606,23 @@ export default function App() {
               <Trophy size={60} className="sm:w-20 sm:h-20 text-yellow-500 mx-auto mb-3 sm:mb-4" />
               <h2 className="text-2xl sm:text-5xl font-black text-white uppercase italic tracking-tighter mb-1">Stage {stage} Clear</h2>
               <p className="text-yellow-200/60 uppercase tracking-widest text-[9px] sm:text-sm mb-4 sm:mb-8">Factories neutralized. Next sector awaits.</p>
+              {(() => {
+                const r: any = lastStageResult || {};
+                const stars = r.starsEarned || 1;
+                return (
+                  <div className="mb-4 bg-white/5 border border-white/10 rounded-2xl p-4 text-left">
+                    <div className="flex items-center justify-center gap-2 mb-3">
+                      {[1,2,3].map(i => <span key={i} className={`text-2xl ${i <= stars ? 'text-yellow-400' : 'text-white/20'}`}>★</span>)}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-[10px] font-black uppercase tracking-widest text-white/70">
+                      <div>Objective: <span className={r.objectiveComplete ? 'text-green-400' : 'text-red-400'}>{r.objectiveComplete ? 'Complete' : 'Incomplete'}</span></div>
+                      <div>Time: <span className="text-white">{r.elapsed || 0}s</span></div>
+                      <div>Kills: <span className="text-white">{r.kills || 0}</span></div>
+                      <div>Damage Taken: <span className="text-white">{r.damageTaken || 0}</span></div>
+                    </div>
+                  </div>
+                );
+              })()}
               
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <button 
@@ -4129,12 +4689,13 @@ export default function App() {
                   <button 
                     disabled={!userProfile.username.trim()}
                     onClick={() => {
-                      const profile = { ...userProfile, username: userProfile.username.trim() };
+                      const profile = { ...userProfile, username: userProfile.username.trim(), uid: user?.uid };
                       localStorage.setItem('war-tank-profile', JSON.stringify(profile));
                       setShowOnboarding(false);
                       if (user) {
                         const userPath = `users/${user.uid}`;
-                        setDoc(doc(db, userPath), profile, { merge: true }).catch(error => {
+                        const { uid: _uid, ...profileData } = profile;
+                        setDoc(doc(db, userPath), { ...profileData, updatedAt: serverTimestamp() }, { merge: true }).catch(error => {
                           handleFirestoreError(error, OperationType.WRITE, userPath);
                         });
                       }

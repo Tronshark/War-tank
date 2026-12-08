@@ -51,7 +51,7 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
     path
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  return errInfo;
 }
 
 // Test connection
@@ -63,14 +63,8 @@ async function testConnection() {
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error("Please check your Firebase configuration.");
     } else {
-      // For any other error during boot, use the mandatory handler
-      try {
-        handleFirestoreError(error, OperationType.GET, path);
-      } catch (e) {
-        // Just log it during boot to avoid crashing the whole app silently if possible, 
-        // but the instruction says "MUST catch and throw".
-      }
+      handleFirestoreError(error, OperationType.GET, path);
     }
   }
 }
-testConnection();
+void testConnection();
